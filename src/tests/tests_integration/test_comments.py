@@ -76,6 +76,17 @@ async def test_add_sub_comment(client, db_session, seed_database):
     response = await client.post(f"/movie_comments/{comment_id}/", headers=headers, json=data)
     assert response.status_code == 201, "Expected status code 201, but got a different value"
 
+    comment_id = 20
+    data = {
+        "text": "test sub comment for comment",
+    }
+    response = await client.post(f"/movie_comments/{comment_id}/", headers=headers, json=data)
+
+    assert response.status_code == 404, "Expected status code 404, but got a different value"
+
+    expected_detail = {"detail": "Comment not found"}
+    assert response.json() == expected_detail, f"Expected {expected_detail}, got {response.json()}"
+
 
 @pytest.mark.asyncio
 async def test_get_sub_comment(client, db_session, seed_database):
@@ -205,5 +216,30 @@ async def test_add_dislike_for_comment(client, db_session, seed_database):
     await db_session.refresh(comment)
 
     assert comment.dislikes_count == 0, f"Expected dislikes_count == 0, but got {comment.likes_count}"
+
+@pytest.mark.asyncio
+async def test_add_like_for_comment_not_found(client, db_session, seed_database):
+    auth = AuthTestHelper(client, db_session)
+    headers = await auth.get_auth_headers(group_name=UserGroupEnum.USER)
+
+    comment_id = 1
+    data = {
+        "is_like": True,
+    }
+    response = await client.post(f"/{comment_id}/like/", headers=headers, json=data)
+
+    assert response.status_code == 404, "Expected status code 404, but got a different value"
+
+    expected_detail = {"detail": "Comment not found"}
+    assert response.json() == expected_detail, f"Expected {expected_detail}, got {response.json()}"
+
+    sub_comment_id = 1
+
+    response = await client.post(f"/{sub_comment_id}/like", headers=headers, json=data)
+
+    assert response.status_code == 404, "Expected status code 404, but got a different value"
+
+    expected_detail = {"detail": "Comment not found"}
+    assert response.json() == expected_detail, f"Expected {expected_detail}, got {response.json()}"
 
 

@@ -805,4 +805,79 @@ async def test_refresh_access_token_user_not_found(client, db_session, jwt_manag
     assert refresh_response.json()["detail"] == "User not found.", "Unexpected error message."
 
 
+@pytest.mark.asyncio
+async def test_registration_with_duplicate_email(client):
+    payload = {
+        "email": "testuser@example.com",
+        "password": "StrongPassword123!"
+    }
+
+    response = await client.post("/register/", json=payload)
+    assert response.status_code == 201, "Expected status code 201 Created."
+
+    payload = {
+        "email": "testuser@example.com",
+        "password": "StrongPassword123!"
+    }
+
+    response = await client.post("/register/", json=payload)
+    assert response.status_code == 409, "Expected status code 409 Conflict."
+    expected_detail = {"detail": f"A user with this email {payload['email']} already exists."}
+    assert response.json() == expected_detail, f"Expected {expected_detail}, got {response.json()}"
+
+
+@pytest.mark.asyncio
+async def test_registration_for_not_found_default_group(client, db_session):
+    stmt = select(UserGroupModel).where(UserGroupModel.name == UserGroupEnum.USER)
+    res = await db_session.execute(stmt)
+    default_group = res.scalar_one_or_none()
+    await db_session.delete(default_group)
+    await db_session.commit()
+
+    payload = {
+        "email": "testuser@example.com",
+        "password": "StrongPassword123!"
+    }
+
+    response = await client.post("/register/", json=payload)
+    assert response.status_code == 404, f"Expected status code 404 for non-existent user."
+    expected_detail = {"detail": "Default user group not found."}
+    assert response.json() == expected_detail, f"Expected {expected_detail}, got {response.json()}"
+
+
+@pytest.mark.asyncio
+async def test_exceptions_login(client, db_session):
+    payload = {
+        "email": "testuser@example.com",
+        "password": "StrongPassword123!"
+    }
+
+    response = await client.post("/register/", json=payload)
+    assert response.status_code == 201, "User registration failed."
+
+    login_response = await client.post("/login/", json=payload)
+    assert login_response.status_code == 403, f"Expected status code 403 for non-existent user."
+
+    expected_detail = {"detail": "User account is not activated."}
+    assert login_response.json() == expected_detail, f"Expected {expected_detail}, got {login_response.json()}"
+
+    stmt = select(UserModel).filter(UserModel.email == payload["email"])
+    result = await db_session.execute(stmt)
+    user = result.scalar_one_or_none()
+    user.is_active = True
+    await db_session.commit()
+
+    payload_incorrect_password = {
+        "email": "testuser@example.com",
+        "password": "StrongPassword123!@@!!!123"
+    }
+
+    login_response = await client.post("/login/", json=payload_incorrect_password)
+    assert login_response.status_code == 401, f"Expected status code 401 for incorrect password."
+
+    expected_detail = {"detail": "Invalid email or password."}
+    assert login_response.json() == expected_detail, f"Expected {expected_detail}, got {login_response.json()}"
+
+
+
 

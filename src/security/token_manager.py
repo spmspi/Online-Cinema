@@ -1,3 +1,4 @@
+import uuid
 from datetime import datetime, timedelta, timezone
 from typing import Optional
 
@@ -31,7 +32,9 @@ class JWTAuthManager(JWTAuthManagerInterface):
         """
         to_encode = data.copy()
         expire = datetime.now(timezone.utc) + expires_delta
-        to_encode.update({"exp": expire})
+        to_encode.update({
+            "jti": str(uuid.uuid4()),
+            "exp": expire})
         return jwt.encode(to_encode, secret_key, algorithm=self._algorithm)
 
     def create_access_token(

@@ -118,3 +118,30 @@ async def test_clear_cart_for_empty_cart(client, db_session, seed_database, seed
     expected_detail = {"detail": "The cart is empty"}
     assert response.json() == expected_detail, f"Expected {expected_detail}, got {response.json()}"
 
+
+@pytest.mark.asyncio
+async def test_get_cart(client, db_session, seed_cart_movies):
+    auth = AuthTestHelper(client, db_session)
+    headers = await auth.get_auth_headers(group_name=UserGroupEnum.USER)
+    list_movie = await seed_cart_movies(headers=headers, count=5)
+
+    response = await client.get("/cart/", headers=headers)
+    assert response.status_code == 200, "Expected status code 200, but got a different value"
+
+    response_data = response.json()
+
+    assert response_data["cart_id"] is not None
+    assert response_data["movies"] is not None
+    assert len(response_data["movies"]) == 5
+
+@pytest.mark.asyncio
+async def test_get_cart_empty(client, db_session, seed_cart_movies):
+    auth = AuthTestHelper(client, db_session)
+    headers = await auth.get_auth_headers(group_name=UserGroupEnum.USER)
+    response = await client.get("/cart/", headers=headers)
+    assert response.status_code == 200, "Expected status code 200, but got a different value"
+    response_data = response.json()
+    assert response_data["cart_id"] is not None
+    assert len(response_data["movies"]) == 0
+
+

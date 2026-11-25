@@ -65,7 +65,7 @@ async def register_user(
     user_group = result.scalars().first()
     if not user_group:
         raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            status_code=status.HTTP_404_NOT_FOUND,
             detail="Default user group not found.",
         )
 
