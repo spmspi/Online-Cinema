@@ -18,7 +18,6 @@ class CommentResponseSchema(CommentRequestSchema):
     likes_count: int = 0
     dislikes_count: int = 0
 
-
     @field_serializer("created_at")
     def read_created_at(self, value: datetime) -> str:
         return value.strftime("%d.%m.%Y %H:%M")
@@ -66,8 +65,6 @@ class GetSubCommentsResponseSchema(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
 
-
-
 class CommentLikeRequestSchema(BaseModel):
     is_like: bool
 
@@ -76,4 +73,3 @@ class CommentLikeResponseSchema(BaseModel):
     comment_id: int
     like: int
     dislike: int
-

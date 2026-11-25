@@ -25,7 +25,6 @@ async def init_default_groups(session: AsyncSession):
 
     default_groups = ["admin", "user", "moderator"]
 
-
     for group_name in default_groups:
         stmt = select(UserGroupModel).where(UserGroupModel.name == group_name)
         result = await session.execute(stmt)
@@ -144,7 +143,9 @@ async def init_test_movies(session: AsyncSession):
     session.add_all(movies_to_add)
     await session.commit()
 
+
 environment = os.getenv("ENVIRONMENT", "developing")
+
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):

@@ -6,7 +6,9 @@ from src.database.models.accounts import UserModel, UserGroupModel, UserGroupEnu
 
 
 class AuthTestHelper:
-    def __init__(self, client: AsyncClient, db_session: AsyncSession, login_url: str = "/login/"):
+    def __init__(
+        self, client: AsyncClient, db_session: AsyncSession, login_url: str = "/login/"
+    ):
         self.client = client
         self.db_session = db_session
         self.login_url = login_url
@@ -38,7 +40,9 @@ class AuthTestHelper:
             self.login_url,
             json={"email": email, "password": password},
         )
-        assert response.status_code == 200, f"Login failed: {response.status_code}, {response.text}"
+        assert (
+            response.status_code == 200
+        ), f"Login failed: {response.status_code}, {response.text}"
         return response.json()
 
     async def get_access_token(self, email: str, password: str) -> str:

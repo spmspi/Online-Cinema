@@ -17,7 +17,9 @@ async def test_add_comment_for_movie(client, db_session, seed_database):
     }
 
     response = await client.post(f"/comment/{movie_id}/", headers=headers, json=data)
-    assert response.status_code == 201, "Expected status code 201, but got a different value"
+    assert (
+        response.status_code == 201
+    ), "Expected status code 201, but got a different value"
 
     response_data = response.json()
 
@@ -33,28 +35,43 @@ async def test_get_comment(client, db_session, seed_database):
     headers = await auth.get_auth_headers(group_name=UserGroupEnum.USER)
     movie_id = 1
     data = {
-       "text": "test comment for movie",
+        "text": "test comment for movie",
     }
     for _ in range(30):
-        response = await client.post(f"/comment/{movie_id}/", headers=headers, json=data)
-        assert response.status_code == 201, "Expected status code 201, but got a different value"
+        response = await client.post(
+            f"/comment/{movie_id}/", headers=headers, json=data
+        )
+        assert (
+            response.status_code == 201
+        ), "Expected status code 201, but got a different value"
 
     response = await client.get(f"/comments/{movie_id}/", headers=headers)
-    assert response.status_code == 200, "Expected status code 200, but got a different value"
+    assert (
+        response.status_code == 200
+    ), "Expected status code 200, but got a different value"
 
     response_data = response.json()
 
-    assert len(response_data["comments"]) == 10, "Expected 10 comments in the response, but got a different count"
+    assert (
+        len(response_data["comments"]) == 10
+    ), "Expected 10 comments in the response, but got a different count"
 
-    assert response_data["total_pages"] > 0, "Expected total_pages > 0, but got a non-positive value"
-    assert response_data["total_items"] > 0, "Expected total_items > 0, but got a non-positive value"
+    assert (
+        response_data["total_pages"] > 0
+    ), "Expected total_pages > 0, but got a non-positive value"
+    assert (
+        response_data["total_items"] > 0
+    ), "Expected total_items > 0, but got a non-positive value"
 
-    assert response_data["prev_page"] is None, "Expected prev_page to be None on the first page, but got a value"
+    assert (
+        response_data["prev_page"] is None
+    ), "Expected prev_page to be None on the first page, but got a value"
 
     if response_data["total_pages"] > 1:
-        assert response_data["next_page"] is not None, (
-            "Expected next_page to be present when total_pages > 1, but got None"
-        )
+        assert (
+            response_data["next_page"] is not None
+        ), "Expected next_page to be present when total_pages > 1, but got None"
+
 
 @pytest.mark.asyncio
 async def test_add_sub_comment(client, db_session, seed_database):
@@ -67,25 +84,37 @@ async def test_add_sub_comment(client, db_session, seed_database):
     }
 
     response = await client.post(f"/comment/{movie_id}/", headers=headers, json=data)
-    assert response.status_code == 201, "Expected status code 201, but got a different value"
+    assert (
+        response.status_code == 201
+    ), "Expected status code 201, but got a different value"
 
     comment_id = 1
     data = {
         "text": "test sub comment for comment",
     }
-    response = await client.post(f"/movie_comments/{comment_id}/", headers=headers, json=data)
-    assert response.status_code == 201, "Expected status code 201, but got a different value"
+    response = await client.post(
+        f"/movie_comments/{comment_id}/", headers=headers, json=data
+    )
+    assert (
+        response.status_code == 201
+    ), "Expected status code 201, but got a different value"
 
     comment_id = 20
     data = {
         "text": "test sub comment for comment",
     }
-    response = await client.post(f"/movie_comments/{comment_id}/", headers=headers, json=data)
+    response = await client.post(
+        f"/movie_comments/{comment_id}/", headers=headers, json=data
+    )
 
-    assert response.status_code == 404, "Expected status code 404, but got a different value"
+    assert (
+        response.status_code == 404
+    ), "Expected status code 404, but got a different value"
 
     expected_detail = {"detail": "Comment not found"}
-    assert response.json() == expected_detail, f"Expected {expected_detail}, got {response.json()}"
+    assert (
+        response.json() == expected_detail
+    ), f"Expected {expected_detail}, got {response.json()}"
 
 
 @pytest.mark.asyncio
@@ -98,8 +127,12 @@ async def test_get_sub_comment(client, db_session, seed_database):
         "text": "test comment for movie",
     }
 
-    response = await client.post(f"/comment/{movie_id}/", headers=headers, json=data_comment)
-    assert response.status_code == 201, "Expected status code 201, but got a different value"
+    response = await client.post(
+        f"/comment/{movie_id}/", headers=headers, json=data_comment
+    )
+    assert (
+        response.status_code == 201
+    ), "Expected status code 201, but got a different value"
 
     data_sub_comment = {
         "text": "test sub comment for comment",
@@ -108,28 +141,45 @@ async def test_get_sub_comment(client, db_session, seed_database):
     comment_id = 1
 
     for _ in range(30):
-        response = await client.post(f"/movie_comments/{comment_id}/", headers=headers, json=data_sub_comment)
-        assert response.status_code == 201, "Expected status code 201, but got a different value"
+        response = await client.post(
+            f"/movie_comments/{comment_id}/", headers=headers, json=data_sub_comment
+        )
+        assert (
+            response.status_code == 201
+        ), "Expected status code 201, but got a different value"
 
     response = await client.get(f"/movie_comments/{comment_id}/", headers=headers)
-    assert response.status_code == 200, "Expected status code 200, but got a different value"
+    assert (
+        response.status_code == 200
+    ), "Expected status code 200, but got a different value"
 
     response_data = response.json()
 
-    assert len(response_data["comments"]) == 10, "Expected 10 sub comments in the response, but got a different count"
+    assert (
+        len(response_data["comments"]) == 10
+    ), "Expected 10 sub comments in the response, but got a different count"
 
-    assert response_data["total_pages"] > 0, "Expected total_pages > 0, but got a non-positive value"
-    assert response_data["total_items"] > 0, "Expected total_items > 0, but got a non-positive value"
+    assert (
+        response_data["total_pages"] > 0
+    ), "Expected total_pages > 0, but got a non-positive value"
+    assert (
+        response_data["total_items"] > 0
+    ), "Expected total_items > 0, but got a non-positive value"
 
-    assert response_data["prev_page"] is None, "Expected prev_page to be None on the first page, but got a value"
+    assert (
+        response_data["prev_page"] is None
+    ), "Expected prev_page to be None on the first page, but got a value"
 
     if response_data["total_pages"] > 1:
-        assert response_data["next_page"] is not None, (
-            "Expected next_page to be present when total_pages > 1, but got None"
-        )
+        assert (
+            response_data["next_page"] is not None
+        ), "Expected next_page to be present when total_pages > 1, but got None"
+
 
 @pytest.mark.asyncio
-async def test_add_sub_comment_in_not_found_parent_comment(client, db_session, seed_database):
+async def test_add_sub_comment_in_not_found_parent_comment(
+    client, db_session, seed_database
+):
     auth = AuthTestHelper(client, db_session)
     headers = await auth.get_auth_headers(group_name=UserGroupEnum.USER)
 
@@ -137,12 +187,19 @@ async def test_add_sub_comment_in_not_found_parent_comment(client, db_session, s
     data = {
         "text": "test sub comment for comment",
     }
-    response = await client.post(f"/movie_comments/{comment_id}/", headers=headers, json=data)
+    response = await client.post(
+        f"/movie_comments/{comment_id}/", headers=headers, json=data
+    )
 
-    assert response.status_code == 404, "Expected status code 404, but got a different value"
+    assert (
+        response.status_code == 404
+    ), "Expected status code 404, but got a different value"
 
     expected_detail = {"detail": "Comment not found"}
-    assert response.json() == expected_detail, f"Expected {expected_detail}, got {response.json()}"
+    assert (
+        response.json() == expected_detail
+    ), f"Expected {expected_detail}, got {response.json()}"
+
 
 @pytest.mark.asyncio
 async def test_add_like_for_comment(client, db_session, seed_database):
@@ -154,7 +211,9 @@ async def test_add_like_for_comment(client, db_session, seed_database):
     }
 
     response = await client.post(f"/comment/{movie_id}/", headers=headers, json=data)
-    assert response.status_code == 201, "Expected status code 201, but got a different value"
+    assert (
+        response.status_code == 201
+    ), "Expected status code 201, but got a different value"
 
     comment_id = 1
     data = {
@@ -162,23 +221,29 @@ async def test_add_like_for_comment(client, db_session, seed_database):
     }
 
     response = await client.post(f"/{comment_id}/like/", headers=headers, json=data)
-    assert response.status_code == 200, "Expected status code 200, but got a different value"
+    assert (
+        response.status_code == 200
+    ), "Expected status code 200, but got a different value"
 
     stmt = select(CommentModel).where(CommentModel.id == comment_id)
     result = await db_session.execute(stmt)
     comment = result.scalar()
-    assert comment is not None, (
-        "Expected comment to be present when is_like is True, but got None"
-    )
+    assert (
+        comment is not None
+    ), "Expected comment to be present when is_like is True, but got None"
 
     assert comment.likes_count > 0, "Expected like_count > 0, but got 0"
 
     response = await client.post(f"/{comment_id}/like/", headers=headers, json=data)
-    assert response.status_code == 200, "Expected status code 200, but got a different value"
+    assert (
+        response.status_code == 200
+    ), "Expected status code 200, but got a different value"
 
     await db_session.refresh(comment)
 
-    assert comment.likes_count == 0, f"Expected like_count == 0, but got {comment.likes_count}"
+    assert (
+        comment.likes_count == 0
+    ), f"Expected like_count == 0, but got {comment.likes_count}"
 
 
 @pytest.mark.asyncio
@@ -191,7 +256,9 @@ async def test_add_dislike_for_comment(client, db_session, seed_database):
     }
 
     response = await client.post(f"/comment/{movie_id}/", headers=headers, json=data)
-    assert response.status_code == 201, "Expected status code 201, but got a different value"
+    assert (
+        response.status_code == 201
+    ), "Expected status code 201, but got a different value"
 
     comment_id = 1
     data = {
@@ -199,23 +266,30 @@ async def test_add_dislike_for_comment(client, db_session, seed_database):
     }
 
     response = await client.post(f"/{comment_id}/like/", headers=headers, json=data)
-    assert response.status_code == 200, "Expected status code 200, but got a different value"
+    assert (
+        response.status_code == 200
+    ), "Expected status code 200, but got a different value"
 
     stmt = select(CommentModel).where(CommentModel.id == comment_id)
     result = await db_session.execute(stmt)
     comment = result.scalar()
-    assert comment is not None, (
-        "Expected comment to be present when is_like is False, but got None"
-    )
+    assert (
+        comment is not None
+    ), "Expected comment to be present when is_like is False, but got None"
 
     assert comment.dislikes_count > 0, "Expected dislikes_count > 0, but got 0"
 
     response = await client.post(f"/{comment_id}/like/", headers=headers, json=data)
-    assert response.status_code == 200, "Expected status code 200, but got a different value"
+    assert (
+        response.status_code == 200
+    ), "Expected status code 200, but got a different value"
 
     await db_session.refresh(comment)
 
-    assert comment.dislikes_count == 0, f"Expected dislikes_count == 0, but got {comment.likes_count}"
+    assert (
+        comment.dislikes_count == 0
+    ), f"Expected dislikes_count == 0, but got {comment.likes_count}"
+
 
 @pytest.mark.asyncio
 async def test_add_like_for_comment_not_found(client, db_session, seed_database):
@@ -228,18 +302,24 @@ async def test_add_like_for_comment_not_found(client, db_session, seed_database)
     }
     response = await client.post(f"/{comment_id}/like/", headers=headers, json=data)
 
-    assert response.status_code == 404, "Expected status code 404, but got a different value"
+    assert (
+        response.status_code == 404
+    ), "Expected status code 404, but got a different value"
 
     expected_detail = {"detail": "Comment not found"}
-    assert response.json() == expected_detail, f"Expected {expected_detail}, got {response.json()}"
+    assert (
+        response.json() == expected_detail
+    ), f"Expected {expected_detail}, got {response.json()}"
 
     sub_comment_id = 1
 
     response = await client.post(f"/{sub_comment_id}/like", headers=headers, json=data)
 
-    assert response.status_code == 404, "Expected status code 404, but got a different value"
+    assert (
+        response.status_code == 404
+    ), "Expected status code 404, but got a different value"
 
     expected_detail = {"detail": "Comment not found"}
-    assert response.json() == expected_detail, f"Expected {expected_detail}, got {response.json()}"
-
-
+    assert (
+        response.json() == expected_detail
+    ), f"Expected {expected_detail}, got {response.json()}"

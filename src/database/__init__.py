@@ -8,7 +8,7 @@ from src.database.models.accounts import (
     ActivationTokenModel,
     PasswordResetTokenModel,
     RefreshTokenModel,
-    UserProfileModel
+    UserProfileModel,
 )
 from src.database.models.movies import (
     MovieModel,
@@ -21,7 +21,6 @@ from src.database.models.movies import (
     MovieRatingModel,
     CertificationModel,
     MovieLikeModel,
-
 )
 from src.database.session_sqlite import reset_sqlite_database as reset_database
 from src.validation import accounts as accounts_validators
@@ -31,10 +30,10 @@ environment = os.getenv("ENVIRONMENT", "developing")
 if environment == "testing":
     from src.database.session_sqlite import (
         get_sqlite_db_contextmanager as get_db_contextmanager,
-        get_sqlite_db as get_db
+        get_sqlite_db as get_db,
     )
 else:
     from src.database.session_postgres import (
         get_postgresql_db_contextmanager as get_db_contextmanager,
-        get_postgresql_db as get_db
+        get_postgresql_db as get_db,
     )

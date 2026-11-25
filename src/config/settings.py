@@ -21,9 +21,7 @@ class BaseAppSettings(BaseSettings):
 
     LOGIN_TIME_DAYS: int = 7
 
-    PATH_TO_EMAIL_TEMPLATES_DIR: str = str(
-        BASE_DIR / "notifications" / "templates"
-    )
+    PATH_TO_EMAIL_TEMPLATES_DIR: str = str(BASE_DIR / "notifications" / "templates")
     ACTIVATION_EMAIL_TEMPLATE_NAME: str = "activation_request.html"
     ACTIVATION_COMPLETE_EMAIL_TEMPLATE_NAME: str = "activation_complete.html"
     PASSWORD_RESET_TEMPLATE_NAME: str = "password_reset_request.html"
@@ -39,19 +37,28 @@ class BaseAppSettings(BaseSettings):
 
     MONGO_DB: str = os.getenv("MONGO_DB", "cinema")
     MONGO_INITDB_ROOT_USERNAME: str = os.getenv("MONGO_INITDB_ROOT_USERNAME", "admin")
-    MONGO_INITDB_ROOT_PASSWORD: str = os.getenv("MONGO_INITDB_ROOT_PASSWORD", "some_password")
-    ME_CONFIG_MONGODB_ADMINUSERNAME: str = os.getenv("ME_CONFIG_MONGODB_ADMINUSERNAME", "admin")
-    ME_CONFIG_MONGODB_ADMINPASSWORD: str = os.getenv("ME_CONFIG_MONGODB_ADMINPASSWORD", "some_password")
-    ME_CONFIG_MONGODB_URL: str = os.getenv("ME_CONFIG_MONGODB_URL", "mongodb://admin:some_password@mongodb:27017/")
-    ME_CONFIG_BASICAUTH_USERNAME: str = os.getenv("ME_CONFIG_BASICAUTH_USERNAME", "admin")
-    ME_CONFIG_BASICAUTH_PASSWORD: str = os.getenv("ME_CONFIG_BASICAUTH_PASSWORD", "some_password")
+    MONGO_INITDB_ROOT_PASSWORD: str = os.getenv(
+        "MONGO_INITDB_ROOT_PASSWORD", "some_password"
+    )
+    ME_CONFIG_MONGODB_ADMINUSERNAME: str = os.getenv(
+        "ME_CONFIG_MONGODB_ADMINUSERNAME", "admin"
+    )
+    ME_CONFIG_MONGODB_ADMINPASSWORD: str = os.getenv(
+        "ME_CONFIG_MONGODB_ADMINPASSWORD", "some_password"
+    )
+    ME_CONFIG_MONGODB_URL: str = os.getenv(
+        "ME_CONFIG_MONGODB_URL", "mongodb://admin:some_password@mongodb:27017/"
+    )
+    ME_CONFIG_BASICAUTH_USERNAME: str = os.getenv(
+        "ME_CONFIG_BASICAUTH_USERNAME", "admin"
+    )
+    ME_CONFIG_BASICAUTH_PASSWORD: str = os.getenv(
+        "ME_CONFIG_BASICAUTH_PASSWORD", "some_password"
+    )
 
     @property
     def S3_STORAGE_ENDPOINT(self) -> str:
         return f"http://{self.S3_STORAGE_HOST}:{self.S3_STORAGE_PORT}"
-
-
-
 
 
 class Settings(BaseAppSettings):
@@ -76,7 +83,6 @@ class Settings(BaseAppSettings):
     )
 
 
-
 class TestingSettings(BaseAppSettings):
     SECRET_KEY_ACCESS: str = "SECRET_KEY_ACCESS"
     SECRET_KEY_REFRESH: str = "SECRET_KEY_REFRESH"
@@ -88,4 +94,4 @@ class TestingSettings(BaseAppSettings):
     MONGO_DB: str = "test_movies"
 
     def model_post_init(self, __context: dict[str, Any] | None = None) -> None:
-        object.__setattr__(self, 'PATH_TO_DB', ":memory:")
+        object.__setattr__(self, "PATH_TO_DB", ":memory:")

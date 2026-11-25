@@ -7,7 +7,11 @@ from src.database.models.movies import MovieModel
 from src.lifespan import init_default_groups, init_test_movies
 from src.security.interface_token import JWTAuthManagerInterface
 from src.security.token_manager import JWTAuthManager
-from src.dependencies.service import get_accounts_email_notificator, get_s3_storage_client, get_settings
+from src.dependencies.service import (
+    get_accounts_email_notificator,
+    get_s3_storage_client,
+    get_settings,
+)
 from src.dependencies.activity import get_user_activity_repository
 from src.tests.doubles.fakes.storage import FakeS3Storage
 from src.tests.doubles.stubs.emails import StubEmailSender
@@ -18,15 +22,14 @@ from src.database import (
     reset_database,
     get_db_contextmanager,
     UserGroupEnum,
-    UserGroupModel
+    UserGroupModel,
 )
 from src.storage.s3 import S3StorageClient
 
 
 def pytest_configure(config):
-    config.addinivalue_line(
-        "markers", "unit: Unit tests"
-    )
+    config.addinivalue_line("markers", "unit: Unit tests")
+
 
 @pytest_asyncio.fixture(scope="session", autouse=True)
 async def _app_lifespan():
@@ -117,7 +120,7 @@ async def s3_client(settings):
         endpoint_url=settings.S3_STORAGE_ENDPOINT,
         access_key=settings.S3_STORAGE_ACCESS_KEY,
         secret_key=settings.S3_STORAGE_SECRET_KEY,
-        bucket_name=settings.S3_BUCKET_NAME
+        bucket_name=settings.S3_BUCKET_NAME,
     )
 
 
@@ -130,9 +133,13 @@ async def client(email_sender_stub, s3_storage_fake, user_activity_repo_fake):
     """
     app.dependency_overrides[get_accounts_email_notificator] = lambda: email_sender_stub
     app.dependency_overrides[get_s3_storage_client] = lambda: s3_storage_fake
-    app.dependency_overrides[get_user_activity_repository] = lambda: user_activity_repo_fake
+    app.dependency_overrides[get_user_activity_repository] = (
+        lambda: user_activity_repo_fake
+    )
 
-    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as async_client:
+    async with AsyncClient(
+        transport=ASGITransport(app=app), base_url="http://test"
+    ) as async_client:
         yield async_client
 
     app.dependency_overrides.clear()
@@ -146,7 +153,9 @@ async def e2e_client():
     This client is available at the session scope.
     """
 
-    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as async_client:
+    async with AsyncClient(
+        transport=ASGITransport(app=app), base_url="http://test"
+    ) as async_client:
         yield async_client
 
 
@@ -193,7 +202,7 @@ async def jwt_manager() -> JWTAuthManagerInterface:
     return JWTAuthManager(
         secret_key_access=settings.SECRET_KEY_ACCESS,
         secret_key_refresh=settings.SECRET_KEY_REFRESH,
-        algorithm=settings.JWT_SIGNING_ALGORITHM
+        algorithm=settings.JWT_SIGNING_ALGORITHM,
     )
 
 
@@ -219,8 +228,6 @@ async def seed_user_groups(db_session: AsyncSession):
 
     await db_session.commit()
     yield db_session
-
-
 
 
 @pytest_asyncio.fixture(scope="session")
@@ -287,12 +294,10 @@ async def seed_cart_movies(client, db_session, seed_database):
 
         for movie_id in movie_ids:
             response = await client.post(f"/cart/{movie_id}/", headers=headers)
-            assert response.status_code == 200, (
-                f"Expected status code 200 when adding movie {movie_id}, got {response.status_code}"
-            )
+            assert (
+                response.status_code == 200
+            ), f"Expected status code 200 when adding movie {movie_id}, got {response.status_code}"
 
         return movie_ids
 
     return add
-
-

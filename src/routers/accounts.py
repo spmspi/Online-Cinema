@@ -29,7 +29,7 @@ from src.schemas.accounts import (
     PasswordResetRequestSchema,
     ResetOldPasswordRequestSchema,
     TokenRefreshResponseSchema,
-    TokenRefreshRequestSchema
+    TokenRefreshRequestSchema,
 )
 from src.database.models.accounts import ActivationTokenModel
 from src.security.interface_token import JWTAuthManagerInterface
@@ -44,7 +44,11 @@ router = APIRouter(tags=["accounts"])
 settings = get_settings()
 
 
-@router.post("/register/", response_model=UserRegistrationResponseSchema, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/register/",
+    response_model=UserRegistrationResponseSchema,
+    status_code=status.HTTP_201_CREATED,
+)
 async def register_user(
     user_data: UserRegistrationRequestSchema,
     db: AsyncSession = Depends(get_db),
@@ -145,7 +149,9 @@ async def login_user(
             detail="An error occurred while processing the request.",
         )
 
-    jwt_access_token = jwt_manager.create_access_token({"user_id": user.id, "jti": str(uuid.uuid4())})
+    jwt_access_token = jwt_manager.create_access_token(
+        {"user_id": user.id, "jti": str(uuid.uuid4())}
+    )
     return UserLoginResponseSchema(
         access_token=jwt_access_token,
         refresh_token=jwt_refresh_token,
@@ -347,14 +353,17 @@ async def reset_old_password(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="something went wrong",
         )
+
+
 @router.post(
     "/refresh/",
     response_model=TokenRefreshResponseSchema,
-    status_code=status.HTTP_200_OK,)
+    status_code=status.HTTP_200_OK,
+)
 async def refresh_access_token(
-        token_data: TokenRefreshRequestSchema,
-        db: AsyncSession = Depends(get_db),
-        jwt_manager: JWTAuthManagerInterface = Depends(get_jwt_auth_manager),
+    token_data: TokenRefreshRequestSchema,
+    db: AsyncSession = Depends(get_db),
+    jwt_manager: JWTAuthManagerInterface = Depends(get_jwt_auth_manager),
 ) -> TokenRefreshResponseSchema:
 
     try:

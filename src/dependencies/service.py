@@ -11,6 +11,7 @@ from src.storage.s3 import S3StorageClient
 
 settings = get_settings()
 
+
 def get_jwt_auth_manager(
     settings: Settings = Depends(get_settings),
 ) -> JWTAuthManagerInterface:
