@@ -57,8 +57,8 @@ async def create_movie(
         (MovieModel.time == movie_data.time),
     )
     result = await db.execute(movie_stmt)
-    dublicate = result.scalar()
-    if dublicate:
+    duplicate = result.scalar()
+    if duplicate:
         raise HTTPException(
             status_code=409,
             detail=(
@@ -227,7 +227,7 @@ async def group_change(
     return MessageResponseSchema(message="Changed successfully.")
 
 
-@router.get("/cart/{user_id}", response_model=CartListResponseSchema)
+@router.get("/cart/{user_id}/", response_model=CartListResponseSchema)
 async def get_cart_for_admin(
     user_id: int,
     cart: CartModel = Depends(get_cart_admin),
