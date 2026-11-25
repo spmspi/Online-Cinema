@@ -27,11 +27,21 @@ from src.database import (
 from src.storage.s3 import S3StorageClient
 
 
+
 def pytest_configure(config):
-    config.addinivalue_line("markers", "unit: Unit tests")
+    config.addinivalue_line(
+        "markers", "e2e: End-to-end tests"
+    )
+    config.addinivalue_line(
+        "markers", "order: Specify the order of test execution"
+    )
+    config.addinivalue_line(
+        "markers", "unit: Unit tests"
+    )
 
 
-@pytest_asyncio.fixture(scope="session", autouse=True)
+
+@pytest_asyncio.fixture(scope="function", autouse=True)
 async def _app_lifespan():
     """
     Run the app's lifespan (startup/shutdown) exactly once for the whole
@@ -145,7 +155,7 @@ async def client(email_sender_stub, s3_storage_fake, user_activity_repo_fake):
     app.dependency_overrides.clear()
 
 
-@pytest_asyncio.fixture(scope="session")
+@pytest_asyncio.fixture(scope="function")
 async def e2e_client():
     """
     Provide an asynchronous HTTP client for end-to-end tests.

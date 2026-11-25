@@ -12,7 +12,7 @@ def cleanup_tokens_task():
     with SyncSessionLocal() as session:
         with session.begin():
             stmt = delete(RefreshTokenModel).where(
-                RefreshTokenModel.expires_at < datetime.now()
+                RefreshTokenModel.expires_at < datetime.now(timezone.utc)
             )
             result = session.execute(stmt)
             session.commit()

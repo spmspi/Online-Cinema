@@ -3,7 +3,7 @@ services:
     build:
       context: .
       dockerfile: ./docker/tests/Dockerfile
-    container_name: backend_theater_test
+    container_name: backend_cinema_test
     command: [ "pytest", "-s", "-c", "/usr/src/config/pytest.ini",
                "-m", "e2e", "--maxfail=5", "--disable-warnings", "-v", "--tb=short"]
     environment:
@@ -92,6 +92,14 @@ services:
       start_period: 10s
     networks:
       - cinema_network_test
+
+  redis:
+    image: redis:alpine
+    container_name: cinema_redis
+    ports:
+      - "6379:6379"
+    networks:
+      - cinema_network
 
 volumes:
   minio_data_test:
