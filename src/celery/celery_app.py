@@ -12,11 +12,11 @@ celery_app = Celery(
 
 celery_app.conf.beat_schedule = {
     "send-daily-digest-every-morning": {
-        "task": "src.celery.tasks.cleanup_tokens_task",
-        "schedule": 60000.0,
+        "task": "src.celery.tasks.cleanup_tokens_task_async",
+        "schedule": timedelta(hours=24),
     },
     "check-expired-orders": {
-        "task": "src.celery.tasks.check_status_order_task",
+        "task": "src.celery.tasks.check_status_order_task_async",
         "schedule": timedelta(hours=24),
     },
 }

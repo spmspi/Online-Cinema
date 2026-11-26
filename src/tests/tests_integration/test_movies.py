@@ -921,7 +921,7 @@ async def test_movies_filter_dy_director_name_favorite(client, db_session, seed_
     auth = AuthTestHelper(client, db_session)
     headers = await auth.get_auth_headers(group_name=UserGroupEnum.USER)
 
-    stmt_list = select(MovieModel.id).order_by(MovieModel.id.asc()).limit(10)
+    stmt_list = select(MovieModel.id).order_by(MovieModel.id.asc()).limit(20)
     result = await db_session.execute(stmt_list)
     list_movie = result.scalars().all()
     for movie in list_movie:

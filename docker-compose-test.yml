@@ -20,6 +20,7 @@ services:
       - MINIO_HOST=minio-cinema-test
       - MINIO_PORT=9000
       - MINIO_STORAGE=cinema-storage
+      - PYTEST_PLUGINS=celery.contrib.pytest
     env_file:
       - .env
     depends_on:
@@ -29,6 +30,8 @@ services:
         condition: service_started
       mongodb:
         condition: service_healthy
+      redis:
+        condition: service_started
     volumes:
       - ./src:/usr/src/fastapi/src
     networks:
@@ -98,8 +101,11 @@ services:
     container_name: cinema_redis
     ports:
       - "6379:6379"
+    environment:
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
     networks:
-      - cinema_network
+      - cinema_network_test
 
 volumes:
   minio_data_test:

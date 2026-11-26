@@ -1,3 +1,4 @@
+import pytest
 import pytest_asyncio
 from sqlalchemy import insert, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -27,6 +28,12 @@ from src.database import (
 from src.storage.s3 import S3StorageClient
 
 
+@pytest.fixture(scope="session")
+def celery_config():
+    return {
+        "broker_url": "redis://redis:6379/0",
+        "result_backend": "redis://redis:6379/1",
+    }
 
 def pytest_configure(config):
     config.addinivalue_line(

@@ -1,34 +1,46 @@
+import asyncio
 from datetime import datetime, timedelta, timezone
 from sqlalchemy import delete, select
 
 from src.database.models.order import OrdersModel, StatusOrderEnum
-from src.database.session_postgres import SyncSessionLocal
 from src.database.models.accounts import RefreshTokenModel
 from src.celery.celery_app import celery_app
+from src.database import get_db_contextmanager
+
+async def cleanup_tokens_task():
+    async with get_db_contextmanager() as session:
+        stmt = delete(RefreshTokenModel).where(
+            RefreshTokenModel.expires_at < datetime.now(timezone.utc)
+        )
+        await session.execute(stmt)
+        await session.commit()
 
 
-@celery_app.task(name="src.celery.tasks.cleanup_tokens_task")
-def cleanup_tokens_task():
-    with SyncSessionLocal() as session:
-        with session.begin():
-            stmt = delete(RefreshTokenModel).where(
-                RefreshTokenModel.expires_at < datetime.now(timezone.utc)
-            )
-            result = session.execute(stmt)
-            session.commit()
-
-
-@celery_app.task(name="src.celery.tasks.check_status_order_task")
-def check_status_order_task():
-    with SyncSessionLocal() as session:
-        hour_ago = datetime.now(timezone.utc) - timedelta(hours=24)
+async def check_status_order_task():
+    async with get_db_contextmanager() as session:
+        time = datetime.now(timezone.utc) - timedelta(hours=24)
         stmt = (
             select(OrdersModel)
             .where(OrdersModel.status == StatusOrderEnum.PENDING)
-            .where(OrdersModel.created_at <= hour_ago)
+            .where(OrdersModel.created_at <= time)
         )
-        expired = session.execute(stmt).scalars().all()
+        result = await session.execute(stmt)
+        expired = result.scalars().all()
+
         for order in expired:
             order.status = StatusOrderEnum.CANCELED
+
         if expired:
-            session.commit()
+            await session.commit()
+
+
+
+@celery_app.task(name="src.celery.tasks.cleanup_tokens_task")
+def cleanup_tokens_task_async() -> None:
+    asyncio.run(cleanup_tokens_task())
+
+
+
+@celery_app.task(name="src.celery.tasks.check_status_order_task")
+def check_status_order_task_async() -> None:
+    asyncio.run(check_status_order_task())
