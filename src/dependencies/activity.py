@@ -1,6 +1,8 @@
+import asyncio
 from typing import Annotated
 
 from fastapi import Depends, WebSocket, Request
+from pymongo import AsyncMongoClient
 from pymongo.asynchronous.database import AsyncDatabase
 
 from src.config.dependencies import get_settings
@@ -16,8 +18,18 @@ from src.user_activity.manager import UserActivityWebSocketManager
 
 settings = get_settings()
 
+async def resolve_mongo_client(app, mongo_url: str) -> AsyncMongoClient:
+    running_loop = asyncio.get_running_loop()
+    client: AsyncMongoClient | None = getattr(app.state, "mongo_client", None)
 
-def get_mongo_db(request: Request) -> AsyncDatabase:
+    if client is None or getattr(client, "_loop", None) not in (None, running_loop):
+        client = AsyncMongoClient(mongo_url)
+        app.state.mongo_client = client
+
+    return client
+
+
+async def get_mongo_db(request: Request) -> AsyncDatabase:
     """
     Resolve the MongoDB database for HTTP request handlers.
 
@@ -32,10 +44,11 @@ def get_mongo_db(request: Request) -> AsyncDatabase:
     Returns:
         AsyncDatabase: The MongoDB database instance for activity storage.
     """
-    return request.app.state.mongo_client[settings.MONGO_DB]
+    client = await resolve_mongo_client(request.app, settings.ME_CONFIG_MONGODB_URL)
+    return  client[settings.MONGO_DB]
 
 
-def get_mongo_db_ws(websocket: WebSocket) -> AsyncDatabase:
+async def get_mongo_db_ws(websocket: WebSocket) -> AsyncDatabase:
     """
     Resolve the MongoDB database for WebSocket handlers.
 
@@ -51,7 +64,8 @@ def get_mongo_db_ws(websocket: WebSocket) -> AsyncDatabase:
     Returns:
         AsyncDatabase: The MongoDB database instance for activity storage.
     """
-    return websocket.app.state.mongo_client[settings.MONGO_DB]
+    client = await resolve_mongo_client(websocket.app, settings.ME_CONFIG_MONGODB_URL)
+    return client[settings.MONGO_DB]
 
 
 def get_user_activity_repository(

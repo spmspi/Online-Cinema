@@ -48,7 +48,7 @@ def pytest_configure(config):
 
 
 
-@pytest_asyncio.fixture(scope="function", autouse=True)
+@pytest_asyncio.fixture(scope="session", autouse=True)
 async def _app_lifespan():
     """
     Run the app's lifespan (startup/shutdown) exactly once for the whole

@@ -64,7 +64,7 @@ async def test_check_status_order_task(celery_session_worker, db_session, seed_d
     assert order_exp is not None
     assert order_exp.status == StatusOrderEnum.CANCELED, (
         f"The order was expected to be canceled after remaining unpaid "
-        f"for more than 24 hours, but as of now, its status is {order.status}"
+        f"for more than 24 hours, but as of now, its status is {order_exp.status}"
     )
 
     assert order_valid is not None
