@@ -11,6 +11,20 @@ from src.database.models.accounts import UserModel, UserGroupModel, UserGroupEnu
 
 
 class AuthTestHelper:
+    """
+    A helper class for creating a test user; it includes creating the user, retrieving a header, logging the user in, and obtaining the model object.
+    create_user - creates a new user, accepts such data - email, password, group and is_active, If something has not been provided, default values will be used.
+    login - a helper function for logging in a registered user and verifying the entered data in a test
+    get_access_token - a helper function for getting an access token
+    get_auth_headers - a helper function for getting an authorization header
+    get_user - Returns a test user email - testuser@example.com, You can also provide a different email address.
+    default parameters:
+    email - testuser@example.com
+    password - StrongPassword123!
+    group_name - ADMIN
+    is_active - Ture
+    """
+
     def __init__(
         self, client: AsyncClient, db_session: AsyncSession, login_url: str = "/login/"
     ):
@@ -78,6 +92,11 @@ def build_event(
         order_id: int,
         status: str = "completed",
 ) -> str:
+    """
+   creates an "order creation" event for payment data processing
+   accepts parameters: amount_total, user_id, order_id, status
+   and returns a prepared dictionary for processing by the other side webhook
+    """
     event = {
         "id": "evt_test_webhook",
         "object": "event",
@@ -97,7 +116,7 @@ def build_event(
 
 
 def build_header(payload: str, secret: str, timestamp: int | None = None) -> str:
-    """Build a header, for testing"""
+    """Build a header, for testing webhooks"""
     timestamp = timestamp or int(time.time())
     signed = f"{timestamp}.{payload}".encode("utf-8")
     signature = hmac.new(secret.encode("utf-8"), signed, hashlib.sha256).hexdigest()

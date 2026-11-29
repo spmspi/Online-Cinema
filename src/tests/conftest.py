@@ -297,6 +297,9 @@ async def cleanup_mongo_user_activity(mongo_db):
 
 @pytest_asyncio.fixture(scope="function")
 async def seed_database(db_session: AsyncSession):
+    """
+    Fixture for populating the database with 100 random films
+    """
     await init_test_movies(db_session)
 
     stmt = select(MovieModel)
@@ -307,6 +310,9 @@ async def seed_database(db_session: AsyncSession):
 
 @pytest_asyncio.fixture
 async def seed_cart_movies(client, db_session, seed_database):
+    """
+    a fixture for populating the cart, which also accepts headers and number of films to be added to the cart
+    """
     async def add(headers: dict[str, str], count: int = 5) -> list[int]:
         stmt = select(MovieModel.id).order_by(MovieModel.id.asc()).limit(count)
         result = await db_session.execute(stmt)
@@ -324,6 +330,11 @@ async def seed_cart_movies(client, db_session, seed_database):
 
 @pytest_asyncio.fixture
 async def pending_order(client, db_session, seed_cart_movies, headers = None):
+
+    """
+    a fixture for creating an order that awaits payment; returns: objects models order, headers, user
+    can accept headers in order to create an order on behalf of another user
+    """
     if not headers:
         auth = AuthTestHelper(client, db_session)
         headers = await auth.get_auth_headers(group_name=UserGroupEnum.USER)
@@ -354,6 +365,9 @@ async def pending_order(client, db_session, seed_cart_movies, headers = None):
 
 @pytest_asyncio.fixture
 async def paid_payment(client, db_session, seed_cart_movies):
+    """
+    creates an already-paid order from a test user
+    """
     order, headers, user = pending_order
 
     amount = int(order.total_amount * 100)
