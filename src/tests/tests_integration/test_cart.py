@@ -1,11 +1,8 @@
-import random
-from decimal import Decimal
-
 import pytest
-from sqlalchemy import select, func
-from sqlalchemy.orm import joinedload, selectinload
+from sqlalchemy import select
+from sqlalchemy.orm import selectinload
 
-from src.database import MovieModel, UserModel
+from src.database import UserModel
 from src.database.models.cart import CartModel, CartItemModel
 from src.database import UserGroupEnum
 from src.tests.service_tests import AuthTestHelper
@@ -13,6 +10,14 @@ from src.tests.service_tests import AuthTestHelper
 
 @pytest.mark.asyncio
 async def test_add_movie_in_cart(client, db_session, seed_database, seed_cart_movies):
+    """
+    testing the addition of movies to the cart, verifying the number of movies added
+    Steps:
+    - User registration using a helper class
+    - Retrieving a header using a helper class
+    - Checking what we get along the way /cart/ for get endpoint
+    - checking the number of films that have been added
+    """
     auth = AuthTestHelper(client, db_session)
     headers = await auth.get_auth_headers(group_name=UserGroupEnum.USER)
     await seed_cart_movies(headers=headers, count=5)
@@ -33,6 +38,17 @@ async def test_add_movie_in_cart(client, db_session, seed_database, seed_cart_mo
 async def test_delete_movie_from_cart(
     client, db_session, seed_database, seed_cart_movies
 ):
+    """
+    Verifying the removal of a film from the shopping cart
+    Steps:
+    - User registration using a helper class
+    - Retrieving a header using a helper class
+    - Checking what we get along the way /cart/ for get endpoint
+    - Checking the number of films that have been added
+    - removing an item from the shopping cart
+    - verifying the message returned by the delete endpoint
+    - checking the number of films in the cart
+    """
     auth = AuthTestHelper(client, db_session)
     headers = await auth.get_auth_headers(group_name=UserGroupEnum.USER)
 
@@ -79,6 +95,15 @@ async def test_delete_movie_from_cart(
 
 @pytest.mark.asyncio
 async def test_clear_cart(client, db_session, seed_database, seed_cart_movies):
+    """
+    Full Recycle Bin cleanup test
+    Steps:
+    - User registration using a helper class
+    - Retrieving a header using a helper class
+    - Checking what we get along the way /cart/ for delete endpoint
+    - Verifying the message returned by the endpoint after deletion
+    - Verifying that no movies remain in the shopping cart
+    """
     auth = AuthTestHelper(client, db_session)
     headers = await auth.get_auth_headers(group_name=UserGroupEnum.USER)
     list_movie = await seed_cart_movies(headers=headers, count=5)
@@ -113,6 +138,12 @@ async def test_clear_cart(client, db_session, seed_database, seed_cart_movies):
 
 @pytest.mark.asyncio
 async def test_exceptions_cart(client, db_session, seed_cart_movies, seed_database):
+    """
+    Checking for errors that may occur in cart endpoints
+    - Verify that the endpoint returns a 404 error if the movie does not exist
+    - Verifying the addition of a film to the cart when it is already there
+    - Checking the messages returned by these endpoints in the event of errors
+    """
     auth = AuthTestHelper(client, db_session)
     headers = await auth.get_auth_headers(group_name=UserGroupEnum.USER)
 
@@ -157,6 +188,9 @@ async def test_exceptions_cart(client, db_session, seed_cart_movies, seed_databa
 async def test_clear_cart_for_empty_cart(
     client, db_session, seed_database, seed_cart_movies
 ):
+    """
+    Checks for an error when emptying the trash if it is already empty
+    """
     auth = AuthTestHelper(client, db_session)
     headers = await auth.get_auth_headers(group_name=UserGroupEnum.USER)
 
@@ -173,6 +207,10 @@ async def test_clear_cart_for_empty_cart(
 
 @pytest.mark.asyncio
 async def test_get_cart(client, db_session, seed_cart_movies):
+    """
+    Verification of retrieving a cart containing 5 films, and verification of the number of films in the cart
+    For '/cart/' get endpoint
+    """
     auth = AuthTestHelper(client, db_session)
     headers = await auth.get_auth_headers(group_name=UserGroupEnum.USER)
     list_movie = await seed_cart_movies(headers=headers, count=5)
@@ -191,6 +229,9 @@ async def test_get_cart(client, db_session, seed_cart_movies):
 
 @pytest.mark.asyncio
 async def test_get_cart_empty(client, db_session, seed_cart_movies):
+    """
+    Check for the creation of a shopping cart: if it hasn't been created yet but the user wants to see its contents, an empty cart is returned.
+    """
     auth = AuthTestHelper(client, db_session)
     headers = await auth.get_auth_headers(group_name=UserGroupEnum.USER)
     response = await client.get("/cart/", headers=headers)

@@ -17,6 +17,9 @@ STRIPE_WEBHOOK_KEY = settings.STRIPE_WEBHOOK_SECRET
 
 @pytest.mark.asyncio
 async def test_webhook_without_signature(client):
+    """
+    verifying that the webhook endpoint rejects a request that lacks a Stripe signature.
+    """
     payload = build_event(order_id=1, user_id=1, amount_total=1000)
 
     response = await client.post(
@@ -30,6 +33,9 @@ async def test_webhook_without_signature(client):
 
 @pytest.mark.asyncio
 async def test_webhook_with_invalid_signature_returns(client):
+    """
+    verifying that the webhook endpoint rejects a request that has an invalid signature
+    """
     payload = build_event(order_id=1, user_id=1, amount_total=1000)
     bad_header = build_header(payload, secret="whsec_wrong_secret")
 
@@ -45,6 +51,15 @@ async def test_webhook_with_invalid_signature_returns(client):
 
 @pytest.mark.asyncio
 async def test_webhook_marks_order_as_paid(client, db_session, seed_cart_movies, pending_order):
+    """
+    Test for successful payment
+    Steps:
+    - Creating a user and generating an order for payment
+    - sending a request to an endpoint /webhook/ with a valid signature
+    - Check that after a successful payment the status has changed to SUCCESSFUL
+    - Following a successful payment, the order status has also been updated to 'PAID'
+    - Verification of the number of films that have been paid for
+    """
     auth = AuthTestHelper(client, db_session)
     order, headers, user = pending_order
 
@@ -82,6 +97,9 @@ async def test_webhook_marks_order_as_paid(client, db_session, seed_cart_movies,
 
 @pytest.mark.asyncio
 async def test_checkout_using_not_order(client, db_session, seed_cart_movies):
+    """
+    Check whether to create a session if there are no orders awaiting payment
+    """
     auth = AuthTestHelper(client, db_session)
     headers = await auth.get_auth_headers(group_name=UserGroupEnum.USER)
     user = await auth.get_user()
@@ -109,6 +127,10 @@ async def test_checkout_using_not_order(client, db_session, seed_cart_movies):
 
 @pytest.mark.asyncio
 async def test_repeat_webhook(client, db_session, seed_cart_movies, pending_order):
+    """
+    Verifying the sending of the same event to an endpoint
+    Checking for the creation of duplicate payments in the database
+    """
     auth = AuthTestHelper(client, db_session)
     order, headers, user = pending_order
 
@@ -144,6 +166,9 @@ async def test_repeat_webhook(client, db_session, seed_cart_movies, pending_orde
 
 @pytest.mark.asyncio
 async def test_expired_session_webhook(client, db_session, seed_cart_movies, pending_order):
+    """
+    Verifying that an expired session does not make changes to the database
+    """
     auth = AuthTestHelper(client, db_session)
     order, headers, user = pending_order
 
@@ -165,6 +190,9 @@ async def test_expired_session_webhook(client, db_session, seed_cart_movies, pen
 
 @pytest.mark.asyncio
 async def test_not_found_payments(client, db_session):
+    """
+    Checking for the receipt of payments when none have been received
+    """
     auth = AuthTestHelper(client, db_session)
     headers = await auth.get_auth_headers(group_name=UserGroupEnum.USER)
 
@@ -181,6 +209,9 @@ async def test_not_found_payments(client, db_session):
 
 @pytest.mark.asyncio
 async def test_get_my_payments(client, db_session, seed_cart_movies, pending_order):
+    """
+    Verifying receipt of your payments
+    """
     auth = AuthTestHelper(client, db_session)
     order, headers, user = pending_order
 
@@ -205,6 +236,9 @@ async def test_get_my_payments(client, db_session, seed_cart_movies, pending_ord
 
 @pytest.mark.asyncio
 async def test_get_my_payments_for_new_user(client, db_session, seed_cart_movies, pending_order):
+    """
+    Verification that another user can access information only regarding their own payments
+    """
     auth = AuthTestHelper(client, db_session)
     order, headers, user = pending_order
 
@@ -235,6 +269,9 @@ async def test_get_my_payments_for_new_user(client, db_session, seed_cart_movies
 
 @pytest.mark.asyncio
 async def test_checkout_stripe_error(client, pending_order, monkeypatch):
+    """
+    Verification of session creation with a spoofed request results in an error
+    """
     def fake_create(*args, **kwargs):
         raise stripe.error.StripeError("error")
 
@@ -248,6 +285,9 @@ async def test_checkout_stripe_error(client, pending_order, monkeypatch):
 
 @pytest.mark.asyncio
 async def test_refund_payment(client, db_session, seed_cart_movies, pending_order, monkeypatch):
+    """
+    Testing the refund request endpoint, with substitution of the Stripe session
+    """
     def fake_create(*args, **kwargs):
         return SimpleNamespace(id="re_test_123")
 

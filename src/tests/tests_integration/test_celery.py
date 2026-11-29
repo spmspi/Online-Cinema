@@ -1,26 +1,23 @@
-import asyncio
 from datetime import datetime, timezone, timedelta
-from unittest.mock import patch
-
 import pytest
-from sqlalchemy import select, delete, func
-from sqlalchemy.exc import SQLAlchemyError
-from sqlalchemy.orm import joinedload
+from sqlalchemy import select
 
 from src.database.models.order import OrdersModel, OrderItemModel, StatusOrderEnum
 from src.celery_app.tasks import check_status_order_task_async, cleanup_tokens_task_async
-from src.database.models.accounts import (
-    UserModel,
-    ActivationTokenModel,
-    PasswordResetTokenModel,
-    UserGroupModel,
-    UserGroupEnum,
-    RefreshTokenModel,
-)
+from src.database.models.accounts import UserGroupEnum, RefreshTokenModel
 from src.tests.service_tests import AuthTestHelper
 
 @pytest.mark.asyncio
 async def test_check_status_order_task(celery_session_worker, db_session, seed_database):
+    """
+    Verifying order status changes using a Celery task (change status PENDING -> CANCELED)
+    Steps:
+    - Creation of an unpaid order that remains in the database for 25 hours
+    - Creating a non-expired order
+    - Running the celery check_status_order_task_async task
+    - Verification that the order remains in the database, but its status has changed to 'CANCELED'
+    - verifying that the task has not affected an existing, non-expired order that is still awaiting payment
+    """
     order_item = OrderItemModel(
         movie_id=1,
         price_at_order=5,
@@ -73,7 +70,13 @@ async def test_check_status_order_task(celery_session_worker, db_session, seed_d
 
 @pytest.mark.asyncio
 async def test_check_delete_overdue_refresh_token_task(celery_session_worker, client, db_session, seed_database):
-
+    """
+    Verification of a Celery task for removing expired refresh tokens from the database
+    Steps:
+    - Creating a valid token
+    - Running a task cleanup_tokens_task_async
+    - Verification that a valid token remains in the database, while an expired one has been deleted
+    """
     auth = AuthTestHelper(client, db_session)
     headers = await auth.get_auth_headers(group_name=UserGroupEnum.USER)
 

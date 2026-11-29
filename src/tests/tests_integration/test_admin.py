@@ -264,6 +264,9 @@ async def test_update_movie_not_found(client, db_session, seed_database):
 
 @pytest.mark.asyncio
 async def test_change_group_for_user(client, db_session):
+    """
+    Test the `/admin/group_change/` endpoint for successfully updating a user group for admin user.
+    """
     auth = AuthTestHelper(client, db_session)
     headers = await auth.get_auth_headers(group_name=UserGroupEnum.ADMIN)
 
@@ -300,6 +303,9 @@ async def test_change_group_for_user(client, db_session):
 
 @pytest.mark.asyncio
 async def test_change_group_for_user_not_permissions(client, db_session):
+    """
+    checking permissions for changing a user's group
+    """
     auth = AuthTestHelper(client, db_session)
     headers = await auth.get_auth_headers(group_name=UserGroupEnum.USER)
 
@@ -337,6 +343,9 @@ async def test_change_group_for_user_not_permissions(client, db_session):
 
 @pytest.mark.asyncio
 async def test_activate_account_using_admin(client, db_session):
+    """
+    Manual activation of user account activation by an admin
+    """
     auth = AuthTestHelper(client, db_session)
     headers = await auth.get_auth_headers(group_name=UserGroupEnum.ADMIN)
 
@@ -369,6 +378,9 @@ async def test_activate_account_using_admin(client, db_session):
 
 @pytest.mark.asyncio
 async def test_activate_account_using_user_not_permission(client, db_session):
+    """
+    checking restrictions on manual activation if the user lacks the necessary permissions
+    """
     auth = AuthTestHelper(client, db_session)
     headers = await auth.get_auth_headers(group_name=UserGroupEnum.USER)
 
@@ -399,6 +411,9 @@ async def test_activate_account_using_user_not_permission(client, db_session):
 
 @pytest.mark.asyncio
 async def test_get_cart_for_user(client, db_session, seed_cart_movies):
+    """
+    verifying restrictions on a regular user's ability to retrieve other users' shopping carts
+    """
     auth = AuthTestHelper(client, db_session)
     headers = await auth.get_auth_headers(group_name=UserGroupEnum.USER)
 
@@ -437,6 +452,9 @@ async def test_get_cart_for_user(client, db_session, seed_cart_movies):
 
 @pytest.mark.asyncio
 async def test_get_cart_for_admin(client, db_session, seed_cart_movies):
+    """
+    checking other users' shopping carts (for admin)
+    """
     auth = AuthTestHelper(client, db_session)
     headers = await auth.get_auth_headers(group_name=UserGroupEnum.ADMIN)
 
@@ -475,6 +493,9 @@ async def test_get_cart_for_admin(client, db_session, seed_cart_movies):
 
 @pytest.mark.asyncio
 async def test_get_order_for_user_admin(client, db_session, seed_cart_movies):
+    """
+    A test for retrieving orders belonging to other users, as well as a check to ensure that regular users are prohibited from accessing such orders.
+    """
     auth = AuthTestHelper(client, db_session)
     headers = await auth.get_auth_headers(group_name=UserGroupEnum.ADMIN)
 

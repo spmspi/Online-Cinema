@@ -1,5 +1,4 @@
 from sqlalchemy import select
-
 import pytest
 
 from src.database.models.comments import CommentModel
@@ -9,6 +8,13 @@ from src.tests.service_tests import AuthTestHelper
 
 @pytest.mark.asyncio
 async def test_add_comment_for_movie(client, db_session, seed_database):
+    """
+    Test for adding a comment to a film; verifying the fields returned by the schema
+    Steps:
+    - User registration using a helper class
+    - Retrieving a header using a helper class
+    - Sending JSON via a POST request endpoint '/comment/{movie_id}'
+    """
     auth = AuthTestHelper(client, db_session)
     headers = await auth.get_auth_headers(group_name=UserGroupEnum.USER)
     movie_id = 1
@@ -31,6 +37,15 @@ async def test_add_comment_for_movie(client, db_session, seed_database):
 
 @pytest.mark.asyncio
 async def test_get_comment(client, db_session, seed_database):
+    """
+    Verifying the GET request for retrieving movie comments and the pagination of the comments page
+    Steps:
+    - User registration using a helper class
+    - Retrieving a header using a helper class
+    - Sending JSON via a POST request endpoint '/comment/{movie_id}/' 30 items
+    - Verifying what the endpoint /comments/{movie_id}/ returns for a GET request
+    - verifying default pagination, assuming there are 30 comments for the film
+    """
     auth = AuthTestHelper(client, db_session)
     headers = await auth.get_auth_headers(group_name=UserGroupEnum.USER)
     movie_id = 1
@@ -75,6 +90,15 @@ async def test_get_comment(client, db_session, seed_database):
 
 @pytest.mark.asyncio
 async def test_add_sub_comment(client, db_session, seed_database):
+    """
+    Testing the addition of a reply to a comment
+    Steps:
+    - User registration using a helper class
+    - Retrieving a header using a helper class
+    - Creating a comment
+    - Creating a sub comment
+    - Verifying the endpoint's response to a request concerning a non-existent comment
+    """
     auth = AuthTestHelper(client, db_session)
     headers = await auth.get_auth_headers(group_name=UserGroupEnum.USER)
 
@@ -119,6 +143,15 @@ async def test_add_sub_comment(client, db_session, seed_database):
 
 @pytest.mark.asyncio
 async def test_get_sub_comment(client, db_session, seed_database):
+    """
+    Test for retrieving replies to a comment, including pagination verification
+    Steps:
+    - User registration using a helper class
+    - Retrieving a header using a helper class
+    - Creating a comment
+    - Creating a sub comment
+    - Testing default pagination for comment replies
+    """
     auth = AuthTestHelper(client, db_session)
     headers = await auth.get_auth_headers(group_name=UserGroupEnum.USER)
 
@@ -180,6 +213,9 @@ async def test_get_sub_comment(client, db_session, seed_database):
 async def test_add_sub_comment_in_not_found_parent_comment(
     client, db_session, seed_database
 ):
+    """
+    Checking for a reply to a comment that does not exist
+    """
     auth = AuthTestHelper(client, db_session)
     headers = await auth.get_auth_headers(group_name=UserGroupEnum.USER)
 
@@ -203,6 +239,15 @@ async def test_add_sub_comment_in_not_found_parent_comment(
 
 @pytest.mark.asyncio
 async def test_add_like_for_comment(client, db_session, seed_database):
+    """
+    Testing the comment-liking scenario
+    Steps:
+    - User registration using a helper class
+    - Retrieving a header using a helper class
+    - Creating a comment
+    - Adding a 'like' and verifying the result
+    - sending the same request and verifying that the result has changed
+    """
     auth = AuthTestHelper(client, db_session)
     headers = await auth.get_auth_headers(group_name=UserGroupEnum.USER)
     movie_id = 1
@@ -248,6 +293,15 @@ async def test_add_like_for_comment(client, db_session, seed_database):
 
 @pytest.mark.asyncio
 async def test_add_dislike_for_comment(client, db_session, seed_database):
+    """
+        Testing the comment dislike scenario
+        Steps:
+        - User registration using a helper class
+        - Retrieving a header using a helper class
+        - Creating a comment
+        - Adding a 'dislike' and verifying the result
+        - sending the same request and verifying that the result has changed
+        """
     auth = AuthTestHelper(client, db_session)
     headers = await auth.get_auth_headers(group_name=UserGroupEnum.USER)
     movie_id = 1
@@ -293,6 +347,9 @@ async def test_add_dislike_for_comment(client, db_session, seed_database):
 
 @pytest.mark.asyncio
 async def test_add_like_for_comment_not_found(client, db_session, seed_database):
+    """
+    Testing the submission of a 'like' request for a non-existent comment
+    """
     auth = AuthTestHelper(client, db_session)
     headers = await auth.get_auth_headers(group_name=UserGroupEnum.USER)
 

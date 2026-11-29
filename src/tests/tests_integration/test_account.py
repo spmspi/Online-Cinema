@@ -929,6 +929,10 @@ async def test_refresh_access_token_user_not_found(
 
 @pytest.mark.asyncio
 async def test_registration_with_duplicate_email(client):
+    """
+    Verify that the registration endpoint returns a 409 error when a user with the given email address already exists.
+    """
+
     payload = {"email": "testuser@example.com", "password": "StrongPassword123!"}
 
     response = await client.post("/register/", json=payload)
@@ -948,6 +952,9 @@ async def test_registration_with_duplicate_email(client):
 
 @pytest.mark.asyncio
 async def test_registration_for_not_found_default_group(client, db_session):
+    """
+    Testing the registration endpoint when attempting to provide a non-existent user group during registration
+    """
     stmt = select(UserGroupModel).where(UserGroupModel.name == UserGroupEnum.USER)
     res = await db_session.execute(stmt)
     default_group = res.scalar_one_or_none()
@@ -968,6 +975,9 @@ async def test_registration_for_not_found_default_group(client, db_session):
 
 @pytest.mark.asyncio
 async def test_exceptions_login(client, db_session):
+    """
+    Testing the login endpoint using the following scenarios: inactive user, incorrect password, and incorrect email.
+    """
     payload = {"email": "testuser@example.com", "password": "StrongPassword123!"}
 
     response = await client.post("/register/", json=payload)

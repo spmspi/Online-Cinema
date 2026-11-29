@@ -1,13 +1,10 @@
-import random
 from decimal import Decimal
-
 import pytest
-from sqlalchemy import select, func
-from sqlalchemy.orm import joinedload, selectinload
+from sqlalchemy import select
+from sqlalchemy.orm import selectinload
 
 from src.database.models.order import OrdersModel
 from src.database.models.order import StatusOrderEnum
-from src.database.models.payments import StatusPaymentsEnum
 from src.database import MovieModel, UserModel
 from src.database.models.cart import CartModel, CartItemModel
 from src.database import UserGroupEnum
@@ -16,6 +13,18 @@ from src.tests.service_tests import AuthTestHelper
 
 @pytest.mark.asyncio
 async def test_create_order(client, db_session, seed_database, seed_cart_movies):
+    """
+    Order creation cycle test
+
+    Steps:
+    - User registration using a helper class
+    - Retrieving a header using a helper class
+    - Creating a shopping cart with 5 movies
+    - Calculating the cost of the films added to the cart
+    - Sending a GET request to an endpoint '/cart/' and verifying the response
+    - Verification that there are indeed 5 films after the order is created
+    - Verifying the fields returned in the GET request for detailed information after an order is created
+    """
     auth = AuthTestHelper(client, db_session)
     headers = await auth.get_auth_headers(group_name=UserGroupEnum.USER)
     await seed_cart_movies(headers=headers, count=5)
@@ -73,6 +82,9 @@ async def test_create_order(client, db_session, seed_database, seed_cart_movies)
 
 @pytest.mark.asyncio
 async def test_get_order(client, db_session, seed_database, seed_cart_movies):
+    """
+    Testing a GET request to an endpoint '/order/'
+    """
     auth = AuthTestHelper(client, db_session)
     headers = await auth.get_auth_headers(group_name=UserGroupEnum.USER)
     await seed_cart_movies(headers=headers, count=5)
@@ -124,6 +136,9 @@ async def test_get_order(client, db_session, seed_database, seed_cart_movies):
 async def test_create_the_same_order(
     client, db_session, seed_database, seed_cart_movies
 ):
+    """
+    Error check during order creation: triggered if the user already has an unpaid order.
+    """
     auth = AuthTestHelper(client, db_session)
     headers = await auth.get_auth_headers(group_name=UserGroupEnum.USER)
     await seed_cart_movies(headers=headers, count=5)
@@ -152,6 +167,9 @@ async def test_create_the_same_order(
 
 @pytest.mark.asyncio
 async def test_cart_for_paid_movie(client, db_session, seed_database, seed_cart_movies):
+    """
+    Verifying the addition of a movie to the cart when it has already been purchased
+    """
     auth = AuthTestHelper(client, db_session)
     headers = await auth.get_auth_headers(group_name=UserGroupEnum.USER)
     await seed_cart_movies(headers=headers, count=5)
@@ -181,20 +199,12 @@ async def test_cart_for_paid_movie(client, db_session, seed_database, seed_cart_
 
 
 @pytest.mark.asyncio
-async def test_create_order_clear_cart(client, db_session, seed_database):
-    auth = AuthTestHelper(client, db_session)
-    headers = await auth.get_auth_headers(group_name=UserGroupEnum.USER)
-
-    response = await client.post("/order/", headers=headers)
-    assert (
-        response.status_code == 404
-    ), "Expected status code 404, but got a different value"
-
-
-@pytest.mark.asyncio
 async def test_update_price_for_movie_and_create_order(
     client, db_session, seed_database, seed_cart_movies
 ):
+    """
+    Verification of the recalculated payment amount prior to order creation
+    """
     auth = AuthTestHelper(client, db_session)
     headers = await auth.get_auth_headers(group_name=UserGroupEnum.USER)
     await seed_cart_movies(headers=headers, count=5)
@@ -241,6 +251,9 @@ async def test_update_price_for_movie_and_create_order(
 
 @pytest.mark.asyncio
 async def test_cancel_order(client, db_session, seed_database, seed_cart_movies):
+    """
+    Order cancellation tests
+    """
     auth = AuthTestHelper(client, db_session)
     headers = await auth.get_auth_headers(group_name=UserGroupEnum.USER)
     await seed_cart_movies(headers=headers, count=5)
@@ -270,6 +283,9 @@ async def test_cancel_order(client, db_session, seed_database, seed_cart_movies)
 async def test_cancel_order_not_found(
     client, db_session, seed_database, seed_cart_movies
 ):
+    """
+    Attempting to cancel an order that does not exist
+    """
     auth = AuthTestHelper(client, db_session)
     headers = await auth.get_auth_headers(group_name=UserGroupEnum.USER)
 
@@ -290,6 +306,9 @@ async def test_cancel_order_not_found(
 async def test_detail_order_not_found(
     client, db_session, seed_database, seed_cart_movies
 ):
+    """
+    Test: retrieving information for an order that does not exist
+    """
     auth = AuthTestHelper(client, db_session)
     headers = await auth.get_auth_headers(group_name=UserGroupEnum.USER)
 
@@ -307,6 +326,9 @@ async def test_detail_order_not_found(
 
 @pytest.mark.asyncio
 async def test_detail_order(client, db_session, seed_database, seed_cart_movies):
+    """
+    Test for retrieving detailed information about an existing order, including verification of the number of films returned in the response.
+    """
     auth = AuthTestHelper(client, db_session)
     headers = await auth.get_auth_headers(group_name=UserGroupEnum.USER)
     await seed_cart_movies(headers=headers, count=5)
@@ -334,6 +356,9 @@ async def test_detail_order(client, db_session, seed_database, seed_cart_movies)
 
 @pytest.mark.asyncio
 async def test_get_my_orders(client, db_session, seed_database, seed_cart_movies):
+    """
+    Test for viewing orders created by a specific user
+    """
     auth = AuthTestHelper(client, db_session)
     headers = await auth.get_auth_headers(group_name=UserGroupEnum.USER)
     await seed_cart_movies(headers=headers, count=5)
@@ -373,6 +398,9 @@ async def test_get_my_orders(client, db_session, seed_database, seed_cart_movies
 async def test_create_order_for_empty_cart(
     client, db_session, seed_database, seed_cart_movies
 ):
+    """
+    Testing order creation from an empty cart
+    """
     auth = AuthTestHelper(client, db_session)
     headers = await auth.get_auth_headers(group_name=UserGroupEnum.USER)
 
