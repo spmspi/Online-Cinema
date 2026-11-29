@@ -7,6 +7,7 @@ from src.database.models.accounts import RefreshTokenModel
 from src.celery_app.celery_app import celery_app
 from src.database import get_db_contextmanager
 
+
 async def cleanup_tokens_task():
     async with get_db_contextmanager() as session:
         stmt = delete(RefreshTokenModel).where(
@@ -34,11 +35,9 @@ async def check_status_order_task():
             await session.commit()
 
 
-
 @celery_app.task(name="src.celery_app.tasks.cleanup_tokens_task")
 def cleanup_tokens_task_async() -> None:
     asyncio.run(cleanup_tokens_task())
-
 
 
 @celery_app.task(name="src.celery_app.tasks.check_status_order_task")

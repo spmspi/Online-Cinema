@@ -294,14 +294,14 @@ async def test_add_like_for_comment(client, db_session, seed_database):
 @pytest.mark.asyncio
 async def test_add_dislike_for_comment(client, db_session, seed_database):
     """
-        Testing the comment dislike scenario
-        Steps:
-        - User registration using a helper class
-        - Retrieving a header using a helper class
-        - Creating a comment
-        - Adding a 'dislike' and verifying the result
-        - sending the same request and verifying that the result has changed
-        """
+    Testing the comment dislike scenario
+    Steps:
+    - User registration using a helper class
+    - Retrieving a header using a helper class
+    - Creating a comment
+    - Adding a 'dislike' and verifying the result
+    - sending the same request and verifying that the result has changed
+    """
     auth = AuthTestHelper(client, db_session)
     headers = await auth.get_auth_headers(group_name=UserGroupEnum.USER)
     movie_id = 1

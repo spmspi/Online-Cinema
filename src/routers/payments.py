@@ -181,7 +181,11 @@ async def refund_payment(
     db: AsyncSession = Depends(get_db),
     user: UserModel = Depends(get_current_user),
 ):
-    stmt = select(PaymentsModel).where(PaymentsModel.id == payment_id).filter(PaymentsModel.user_id == user.id)
+    stmt = (
+        select(PaymentsModel)
+        .where(PaymentsModel.id == payment_id)
+        .filter(PaymentsModel.user_id == user.id)
+    )
     result = await db.execute(stmt)
     payment = result.scalar_one_or_none()
     if not payment:

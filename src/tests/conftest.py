@@ -38,17 +38,11 @@ def celery_config():
         "result_backend": "redis://redis:6379/1",
     }
 
-def pytest_configure(config):
-    config.addinivalue_line(
-        "markers", "e2e: End-to-end tests"
-    )
-    config.addinivalue_line(
-        "markers", "order: Specify the order of test execution"
-    )
-    config.addinivalue_line(
-        "markers", "unit: Unit tests"
-    )
 
+def pytest_configure(config):
+    config.addinivalue_line("markers", "e2e: End-to-end tests")
+    config.addinivalue_line("markers", "order: Specify the order of test execution")
+    config.addinivalue_line("markers", "unit: Unit tests")
 
 
 @pytest_asyncio.fixture(scope="session", autouse=True)
@@ -313,6 +307,7 @@ async def seed_cart_movies(client, db_session, seed_database):
     """
     a fixture for populating the cart, which also accepts headers and number of films to be added to the cart
     """
+
     async def add(headers: dict[str, str], count: int = 5) -> list[int]:
         stmt = select(MovieModel.id).order_by(MovieModel.id.asc()).limit(count)
         result = await db_session.execute(stmt)
@@ -328,9 +323,9 @@ async def seed_cart_movies(client, db_session, seed_database):
 
     return add
 
-@pytest_asyncio.fixture
-async def pending_order(client, db_session, seed_cart_movies, headers = None):
 
+@pytest_asyncio.fixture
+async def pending_order(client, db_session, seed_cart_movies, headers=None):
     """
     a fixture for creating an order that awaits payment; returns: objects models order, headers, user
     can accept headers in order to create an order on behalf of another user
@@ -344,24 +339,25 @@ async def pending_order(client, db_session, seed_cart_movies, headers = None):
 
     response = await client.get("/cart/", headers=headers)
     assert (
-            response.status_code == 200
+        response.status_code == 200
     ), "Expected status code 200, but got a different value"
     response_data = response.json()
     assert (
-            len(response_data["movies"]) == 5
+        len(response_data["movies"]) == 5
     ), "Expected 5 movies in the response, but got a different count"
 
     response = await client.post("/order/", headers=headers)
     assert response.status_code == 201, response.text
 
     stmt = select(OrdersModel).where(
-            OrdersModel.user_id == user.id,
-            OrdersModel.status == StatusOrderEnum.PENDING,
-        )
+        OrdersModel.user_id == user.id,
+        OrdersModel.status == StatusOrderEnum.PENDING,
+    )
     result = await db_session.execute(stmt)
     order = result.scalar_one_or_none()
 
     return order, headers, user
+
 
 @pytest_asyncio.fixture
 async def paid_payment(client, db_session, seed_cart_movies):
@@ -380,6 +376,8 @@ async def paid_payment(client, db_session, seed_cart_movies):
         content=payload.encode("utf-8"),
         headers={"stripe-signature": header_sig, "Content-Type": "application/json"},
     )
-    assert response.status_code == 200, "Expected status code 200, but got a different value"
+    assert (
+        response.status_code == 200
+    ), "Expected status code 200, but got a different value"
 
     return order, headers, user

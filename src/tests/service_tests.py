@@ -87,15 +87,15 @@ class AuthTestHelper:
 
 
 def build_event(
-        amount_total: int,
-        user_id: int,
-        order_id: int,
-        status: str = "completed",
+    amount_total: int,
+    user_id: int,
+    order_id: int,
+    status: str = "completed",
 ) -> str:
     """
-   creates an "order creation" event for payment data processing
-   accepts parameters: amount_total, user_id, order_id, status
-   and returns a prepared dictionary for processing by the other side webhook
+    creates an "order creation" event for payment data processing
+    accepts parameters: amount_total, user_id, order_id, status
+    and returns a prepared dictionary for processing by the other side webhook
     """
     event = {
         "id": "evt_test_webhook",

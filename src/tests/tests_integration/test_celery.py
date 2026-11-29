@@ -3,12 +3,18 @@ import pytest
 from sqlalchemy import select
 
 from src.database.models.order import OrdersModel, OrderItemModel, StatusOrderEnum
-from src.celery_app.tasks import check_status_order_task_async, cleanup_tokens_task_async
+from src.celery_app.tasks import (
+    check_status_order_task_async,
+    cleanup_tokens_task_async,
+)
 from src.database.models.accounts import UserGroupEnum, RefreshTokenModel
 from src.tests.service_tests import AuthTestHelper
 
+
 @pytest.mark.asyncio
-async def test_check_status_order_task(celery_session_worker, db_session, seed_database):
+async def test_check_status_order_task(
+    celery_session_worker, db_session, seed_database
+):
     """
     Verifying order status changes using a Celery task (change status PENDING -> CANCELED)
     Steps:
@@ -35,11 +41,7 @@ async def test_check_status_order_task(celery_session_worker, db_session, seed_d
     await db_session.commit()
     await db_session.refresh(order_exp)
 
-
-    order_valid = OrdersModel(
-        user_id=2,
-        total_amount=7,
-        order_items=[order_item])
+    order_valid = OrdersModel(user_id=2, total_amount=7, order_items=[order_item])
 
     db_session.add(order_valid)
     await db_session.commit()
@@ -65,11 +67,15 @@ async def test_check_status_order_task(celery_session_worker, db_session, seed_d
     )
 
     assert order_valid is not None
-    assert order_valid.status == StatusOrderEnum.PENDING, "A valid order was change status after the task was completed. Status: "
+    assert (
+        order_valid.status == StatusOrderEnum.PENDING
+    ), "A valid order was change status after the task was completed. Status: "
 
 
 @pytest.mark.asyncio
-async def test_check_delete_overdue_refresh_token_task(celery_session_worker, client, db_session, seed_database):
+async def test_check_delete_overdue_refresh_token_task(
+    celery_session_worker, client, db_session, seed_database
+):
     """
     Verification of a Celery task for removing expired refresh tokens from the database
     Steps:
@@ -96,13 +102,14 @@ async def test_check_delete_overdue_refresh_token_task(celery_session_worker, cl
     result = await db_session.execute(stmt)
     token_valid = result.scalar_one_or_none()
 
-    assert token_valid is not None, "The valid token was deleted after the task was completed."
-
+    assert (
+        token_valid is not None
+    ), "The valid token was deleted after the task was completed."
 
     stmt = select(RefreshTokenModel).where(RefreshTokenModel.user_id == new_token.id)
     result = await db_session.execute(stmt)
     token_exp = result.scalar_one_or_none()
 
-    assert token_exp is None, (
-        "The refresh token was expected to be canceled after remaining "
-    )
+    assert (
+        token_exp is None
+    ), "The refresh token was expected to be canceled after remaining "

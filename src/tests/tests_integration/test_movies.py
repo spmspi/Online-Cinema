@@ -914,7 +914,9 @@ async def test_movies_filter_dy_star_name_in_favorite(
 
 
 @pytest.mark.asyncio
-async def test_movies_filter_dy_director_name_favorite(client, db_session, seed_database):
+async def test_movies_filter_dy_director_name_favorite(
+    client, db_session, seed_database
+):
     """
     testing search by director in favorites
     """

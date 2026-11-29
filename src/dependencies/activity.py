@@ -18,6 +18,7 @@ from src.user_activity.manager import UserActivityWebSocketManager
 
 settings = get_settings()
 
+
 async def resolve_mongo_client(app, mongo_url: str) -> AsyncMongoClient:
     running_loop = asyncio.get_running_loop()
     client: AsyncMongoClient | None = getattr(app.state, "mongo_client", None)
@@ -45,7 +46,7 @@ async def get_mongo_db(request: Request) -> AsyncDatabase:
         AsyncDatabase: The MongoDB database instance for activity storage.
     """
     client = await resolve_mongo_client(request.app, settings.ME_CONFIG_MONGODB_URL)
-    return  client[settings.MONGO_DB]
+    return client[settings.MONGO_DB]
 
 
 async def get_mongo_db_ws(websocket: WebSocket) -> AsyncDatabase:
