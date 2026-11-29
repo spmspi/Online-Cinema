@@ -1,3 +1,8 @@
+import hashlib
+import hmac
+import json
+import time
+
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from httpx import AsyncClient
@@ -65,3 +70,35 @@ class AuthTestHelper:
         result = await self.db_session.execute(stmt)
         user = result.scalar_one_or_none()
         return user
+
+
+def build_event(
+        amount_total: int,
+        user_id: int,
+        order_id: int,
+        status: str = "completed",
+) -> str:
+    event = {
+        "id": "evt_test_webhook",
+        "object": "event",
+        "type": f"checkout.session.{status}",
+        "data": {
+            "object": {
+                "id": "cs_test_1",
+                "object": "checkout.session",
+                "payment_intent": "pi_test_123",
+                "amount_total": amount_total,
+                "currency": "usd",
+                "metadata": {"user_id": str(user_id), "order_id": str(order_id)},
+            }
+        },
+    }
+    return json.dumps(event, separators=(",", ":"))
+
+
+def build_header(payload: str, secret: str, timestamp: int | None = None) -> str:
+    """Build a header, for testing"""
+    timestamp = timestamp or int(time.time())
+    signed = f"{timestamp}.{payload}".encode("utf-8")
+    signature = hmac.new(secret.encode("utf-8"), signed, hashlib.sha256).hexdigest()
+    return f"t={timestamp},v1={signature}"

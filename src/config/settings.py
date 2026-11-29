@@ -91,6 +91,7 @@ class TestingSettings(BaseAppSettings):
     )
     JWT_SIGNING_ALGORITHM: str = "HS256"
     STRIPE_SECRET_KEY: str = "sk_test_dummy_key_for_tests"
+    STRIPE_WEBHOOK_SECRET: str = "whsec_test_secret"
     MONGO_DB: str = "test_movies"
 
     def model_post_init(self, __context: dict[str, Any] | None = None) -> None:

@@ -27,7 +27,7 @@ settings = get_settings()
 stripe.api_key = settings.STRIPE_SECRET_KEY
 
 
-@router.get("/checkout/")
+@router.post("/checkout/", status_code=status.HTTP_201_CREATED)
 async def create_checkout_session(
     order: OrdersModel = Depends(pay_order),
     current_user: UserModel = Depends(get_current_user),
@@ -81,6 +81,11 @@ async def stripe_webhook(request: Request, db: AsyncSession = Depends(get_db)):
 
         user_id = metadata.get("user_id")
         order_id = metadata.get("order_id")
+        stmt = select(OrdersModel).where(OrdersModel.id == int(order_id))
+        res = await db.execute(stmt)
+        order = res.scalar_one_or_none()
+        if order.status == StatusOrderEnum.PAID:
+            raise HTTPException(status_code=400, detail="Payment was successful")
         if order_id and user_id:
             stmt = (
                 select(OrdersModel)
@@ -162,6 +167,8 @@ async def get_my_payments(
     stmt = stmt.order_by(PaymentsModel.created_at)
     result = await db.execute(stmt)
     payments = result.scalars().all()
+    if not payments:
+        raise HTTPException(status_code=404, detail="Payments not found")
     payments_list = [PaymentsSchema.model_validate(payment) for payment in payments]
     return PaymentListsSchema(payments=payments_list)
 
@@ -172,8 +179,9 @@ async def get_my_payments(
 async def refund_payment(
     payment_id: int,
     db: AsyncSession = Depends(get_db),
+    user: UserModel = Depends(get_current_user),
 ):
-    stmt = select(PaymentsModel).where(PaymentsModel.id == payment_id)
+    stmt = select(PaymentsModel).where(PaymentsModel.id == payment_id).filter(PaymentsModel.user_id == user.id)
     result = await db.execute(stmt)
     payment = result.scalar_one_or_none()
     if not payment:

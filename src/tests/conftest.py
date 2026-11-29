@@ -4,6 +4,7 @@ from sqlalchemy import insert, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from httpx import AsyncClient, ASGITransport
 
+from src.database.models.order import OrdersModel, StatusOrderEnum
 from src.database.models.movies import MovieModel
 from src.lifespan import init_default_groups, init_test_movies
 from src.security.interface_token import JWTAuthManagerInterface
@@ -26,6 +27,8 @@ from src.database import (
     UserGroupModel,
 )
 from src.storage.s3 import S3StorageClient
+from src.tests.service_tests import AuthTestHelper, build_header, build_event
+from tests.tests_integration.test_payments import STRIPE_WEBHOOK_KEY
 
 
 @pytest.fixture(scope="session")
@@ -318,3 +321,51 @@ async def seed_cart_movies(client, db_session, seed_database):
         return movie_ids
 
     return add
+
+@pytest_asyncio.fixture
+async def pending_order(client, db_session, seed_cart_movies, headers = None):
+    if not headers:
+        auth = AuthTestHelper(client, db_session)
+        headers = await auth.get_auth_headers(group_name=UserGroupEnum.USER)
+        user = await auth.get_user()
+
+    await seed_cart_movies(headers=headers, count=5)
+
+    response = await client.get("/cart/", headers=headers)
+    assert (
+            response.status_code == 200
+    ), "Expected status code 200, but got a different value"
+    response_data = response.json()
+    assert (
+            len(response_data["movies"]) == 5
+    ), "Expected 5 movies in the response, but got a different count"
+
+    response = await client.post("/order/", headers=headers)
+    assert response.status_code == 201, response.text
+
+    stmt = select(OrdersModel).where(
+            OrdersModel.user_id == user.id,
+            OrdersModel.status == StatusOrderEnum.PENDING,
+        )
+    result = await db_session.execute(stmt)
+    order = result.scalar_one_or_none()
+
+    return order, headers, user
+
+@pytest_asyncio.fixture
+async def paid_payment(client, db_session, seed_cart_movies):
+    order, headers, user = pending_order
+
+    amount = int(order.total_amount * 100)
+
+    payload = build_event(order_id=order.id, user_id=user.id, amount_total=amount)
+    header_sig = build_header(payload, STRIPE_WEBHOOK_KEY)
+
+    response = await client.post(
+        "/webhook/",
+        content=payload.encode("utf-8"),
+        headers={"stripe-signature": header_sig, "Content-Type": "application/json"},
+    )
+    assert response.status_code == 200, "Expected status code 200, but got a different value"
+
+    return order, headers, user

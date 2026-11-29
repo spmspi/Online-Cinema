@@ -125,7 +125,7 @@ services:
   celery_worker:
     build: .
     container_name: cinema_celery_worker
-    command: celery -A src.celery.celery_app:celery_app worker --loglevel=info
+    command: celery_app -A src.celery_app.celery_app:celery_app worker --loglevel=info
     environment:
       - PYTHONPATH=/app
     volumes:
@@ -138,7 +138,7 @@ services:
   celery_beat:
     build: .
     container_name: cinema_celery_beat
-    command: celery -A src.celery.celery_app:celery_app beat --loglevel=info
+    command: celery_app -A src.celery_app.celery_app:celery_app beat --loglevel=info
     environment:
       - PYTHONPATH=/app
     volumes:
@@ -151,7 +151,7 @@ services:
   flower:
     build: .
     container_name: cinema_flower
-    command: ["python", "-m", "celery", "-A", "src.celery.celery_app:celery_app", "flower", "--port=5555"]
+    command: ["python", "-m", "celery_app", "-A", "src.celery_app.celery_app:celery_app", "flower", "--port=5555"]
     ports:
       - "5555:5555"
     environment:

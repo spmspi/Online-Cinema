@@ -16,6 +16,9 @@ RUN python -m pip install --upgrade pip && \
 COPY ./poetry.lock /usr/src/poetry/poetry.lock
 COPY ./pyproject.toml /usr/src/poetry/pyproject.toml
 
+# Copy pytest config file
+COPY ./pytest.ini /usr/src/pytest.ini
+
 # Configure Poetry to avoid creating a virtual environment
 RUN poetry config virtualenvs.create false
 
@@ -30,5 +33,4 @@ RUN poetry install --no-root --only main
 WORKDIR /usr/src/fastapi
 
 # Copy the source code
-COPY ./pytest.ini ./pytest.ini
 COPY ./src ./src

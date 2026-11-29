@@ -4,7 +4,7 @@ from sqlalchemy import delete, select
 
 from src.database.models.order import OrdersModel, StatusOrderEnum
 from src.database.models.accounts import RefreshTokenModel
-from src.celery.celery_app import celery_app
+from src.celery_app.celery_app import celery_app
 from src.database import get_db_contextmanager
 
 async def cleanup_tokens_task():
@@ -35,12 +35,12 @@ async def check_status_order_task():
 
 
 
-@celery_app.task(name="src.celery.tasks.cleanup_tokens_task")
+@celery_app.task(name="src.celery_app.tasks.cleanup_tokens_task")
 def cleanup_tokens_task_async() -> None:
     asyncio.run(cleanup_tokens_task())
 
 
 
-@celery_app.task(name="src.celery.tasks.check_status_order_task")
+@celery_app.task(name="src.celery_app.tasks.check_status_order_task")
 def check_status_order_task_async() -> None:
     asyncio.run(check_status_order_task())

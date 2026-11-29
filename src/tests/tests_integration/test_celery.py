@@ -8,7 +8,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import joinedload
 
 from src.database.models.order import OrdersModel, OrderItemModel, StatusOrderEnum
-from src.celery.tasks import check_status_order_task_async, cleanup_tokens_task_async
+from src.celery_app.tasks import check_status_order_task_async, cleanup_tokens_task_async
 from src.database.models.accounts import (
     UserModel,
     ActivationTokenModel,

@@ -4,8 +4,7 @@ services:
       context: .
       dockerfile: ./docker/tests/Dockerfile
     container_name: backend_cinema_test
-    command: [ "pytest", "-s", "-c", "/usr/src/config/pytest.ini",
-               "-m", "e2e", "--maxfail=5", "--disable-warnings", "-v", "--tb=short"]
+    command: [ "pytest", "-s", "-m", "e2e", "--maxfail=5", "--disable-warnings", "-v", "--tb=short"]
     environment:
       - PYTHONPATH=/usr/src/fastapi
       - ENVIRONMENT=testing
@@ -20,7 +19,6 @@ services:
       - MINIO_HOST=minio-cinema-test
       - MINIO_PORT=9000
       - MINIO_STORAGE=cinema-storage
-      - PYTEST_PLUGINS=celery.contrib.pytest
     env_file:
       - .env
     depends_on:
@@ -38,7 +36,6 @@ services:
       - ./src:/usr/src/fastapi/src
     networks:
       - cinema_network_test
-
   mailhog:
     image: mailhog/mailhog
     container_name: mailhog_cinema_test
