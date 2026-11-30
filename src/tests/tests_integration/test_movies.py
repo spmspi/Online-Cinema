@@ -696,8 +696,8 @@ async def test_favorite_movie(client, db_session, seed_database):
     for movie in list_movie:
         response = await client.post(f"/{movie}/favorite/", headers=headers)
         assert (
-            response.status_code == 200
-        ), f"Expected status code 200, but got {response.status_code}"
+            response.status_code == 201
+        ), f"Expected status code 201, but got {response.status_code}"
 
     stmt = select(UserModel).options(selectinload(UserModel.favorites))
     result = await db_session.execute(stmt)
@@ -720,8 +720,8 @@ async def test_delete_favorite_movie(client, db_session, seed_database):
     for movie in list_movie:
         response = await client.post(f"/{movie}/favorite/", headers=headers)
         assert (
-            response.status_code == 200
-        ), f"Expected status code 200, but got {response.status_code}"
+            response.status_code == 201
+        ), f"Expected status code 201, but got {response.status_code}"
 
     stmt = select(UserModel).options(selectinload(UserModel.favorites))
     result = await db_session.execute(stmt)
@@ -755,8 +755,8 @@ async def test_get_favorite_movies(client, db_session, seed_database):
     for movie in list_movie:
         response = await client.post(f"/{movie}/favorite/", headers=headers)
         assert (
-            response.status_code == 200
-        ), f"Expected status code 200, but got {response.status_code}"
+            response.status_code == 201
+        ), f"Expected status code 201, but got {response.status_code}"
 
     response = await client.get("/favorites/", headers=headers)
     assert (
@@ -815,8 +815,8 @@ async def test_movies_filter_dy_name_in_favorite(client, db_session, seed_databa
     for movie in list_movie:
         response = await client.post(f"/{movie}/favorite/", headers=headers)
         assert (
-            response.status_code == 200
-        ), f"Expected status code 200, but got {response.status_code}"
+            response.status_code == 201
+        ), f"Expected status code 201, but got {response.status_code}"
 
     response = await client.get(
         "/favorites/", params={"search": "Secret"}, headers=headers
@@ -855,8 +855,8 @@ async def test_movies_filter_dy_star_name_in_favorite(
     for movie in list_movie:
         response = await client.post(f"/{movie}/favorite/", headers=headers)
         assert (
-            response.status_code == 200
-        ), f"Expected status code 200, but got {response.status_code}"
+            response.status_code == 201
+        ), f"Expected status code 201, but got {response.status_code}"
 
     response = await client.get(
         "/favorites/", params={"search": "Leonardo DiCaprio"}, headers=headers
@@ -929,8 +929,8 @@ async def test_movies_filter_dy_director_name_favorite(
     for movie in list_movie:
         response = await client.post(f"/{movie}/favorite/", headers=headers)
         assert (
-            response.status_code == 200
-        ), f"Expected status code 200, but got {response.status_code}"
+            response.status_code == 201
+        ), f"Expected status code 201, but got {response.status_code}"
 
     response = await client.get(
         "/favorites/", params={"search": "Quentin Tarantino"}, headers=headers

@@ -20,7 +20,56 @@ from src.database import get_db
 router = APIRouter(tags=["order"])
 
 
-@router.post("/order/", response_model=OrderSchema, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/order/",
+    response_model=OrderSchema,
+    status_code=status.HTTP_201_CREATED,
+    summary="Create a new order",
+    description=(
+        "<h3>Creating a payment order for films previously added to "
+        "the cart, with a check to ensure that a film has not been purchased before.</h3>"
+    ),
+    responses={
+        404: {
+            "description": "Movie not found.",
+            "content": {
+                "application/json": {
+                    "examples": {
+                        "Cart_is_empty": {
+                            "summary": "The cart is empty",
+                            "value": {"detail": "The cart is empty"},
+                        },
+                        "Unpaid_order": {
+                            "summary": "The user has an unpaid order.",
+                            "value": {"detail": "You have unpaid orders."},
+                        },
+                    }
+                }
+            },
+        },
+        401: {
+            "description": "Unauthorized - Missing or invalid credentials, or the user does not exist.",
+            "content": {
+                "application/json": {
+                    "examples": {
+                        "not_authenticated": {
+                            "summary": "No Authorization header",
+                            "value": {"detail": "Not authenticated"},
+                        },
+                        "user_not_found": {
+                            "summary": "User from token not found",
+                            "value": {"detail": "User not found"},
+                        },
+                        "token_not_found": {
+                            "summary": "Token from token not found",
+                            "value": {"detail": "Could not validate credentials"},
+                        },
+                    }
+                }
+            },
+        },
+    },
+)
 async def create_order(
     cart: CartModel = Depends(get_cart_in_current_user),
     order_in_pending: OrdersModel = Depends(check_unpaid_order),
@@ -61,7 +110,35 @@ async def create_order(
     return OrderSchema.model_validate(new_order)
 
 
-@router.get("/order/", response_model=OrderListSchema)
+@router.get(
+    "/order/",
+    response_model=OrderListSchema,
+    summary="Get all my orders",
+    description="<h3>get all my orders</h3>",
+    responses={
+        401: {
+            "description": "Unauthorized - Missing or invalid credentials, or the user does not exist.",
+            "content": {
+                "application/json": {
+                    "examples": {
+                        "not_authenticated": {
+                            "summary": "No Authorization header",
+                            "value": {"detail": "Not authenticated"},
+                        },
+                        "user_not_found": {
+                            "summary": "User from token not found",
+                            "value": {"detail": "User not found"},
+                        },
+                        "token_not_found": {
+                            "summary": "Token from token not found",
+                            "value": {"detail": "Could not validate credentials"},
+                        },
+                    }
+                }
+            },
+        },
+    },
+)
 async def get_my_orders(
     user: UserModel = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
@@ -80,7 +157,48 @@ async def get_my_orders(
     )
 
 
-@router.delete("/order/{order_id}", response_model=MessageResponseSchema)
+@router.delete(
+    "/order/{order_id}",
+    response_model=MessageResponseSchema,
+    summary="Delete my order by id",
+    description="<h3>Delete my order by id</h3>",
+    responses={
+        401: {
+            "description": "Unauthorized - Missing or invalid credentials, or the user does not exist.",
+            "content": {
+                "application/json": {
+                    "examples": {
+                        "not_authenticated": {
+                            "summary": "No Authorization header",
+                            "value": {"detail": "Not authenticated"},
+                        },
+                        "user_not_found": {
+                            "summary": "User from token not found",
+                            "value": {"detail": "User not found"},
+                        },
+                        "token_not_found": {
+                            "summary": "Token from token not found",
+                            "value": {"detail": "Could not validate credentials"},
+                        },
+                    }
+                }
+            },
+        },
+        404: {
+            "description": "Bad request if order is none",
+            "content": {
+                "application/json": {
+                    "examples": {
+                        "Order_not_found": {
+                            "summary": "Order not found",
+                            "value": {"detail": "Order not found"},
+                        }
+                    }
+                },
+            },
+        },
+    },
+)
 async def delete_order(
     order_id: int,
     user: UserModel = Depends(get_current_user),
@@ -102,7 +220,49 @@ async def delete_order(
     return {"message": "order deleted"}
 
 
-@router.get("/order/{order_id}/", response_model=OrderDetailSchema)
+@router.get(
+    "/order/{order_id}/",
+    response_model=OrderDetailSchema,
+    status_code=status.HTTP_200_OK,
+    summary="Get detail my order by id",
+    description="<h3>Get detail my order by id</h3>",
+    responses={
+        401: {
+            "description": "Unauthorized - Missing or invalid credentials, or the user does not exist.",
+            "content": {
+                "application/json": {
+                    "examples": {
+                        "not_authenticated": {
+                            "summary": "No Authorization header",
+                            "value": {"detail": "Not authenticated"},
+                        },
+                        "user_not_found": {
+                            "summary": "User from token not found",
+                            "value": {"detail": "User not found"},
+                        },
+                        "token_not_found": {
+                            "summary": "Token from token not found",
+                            "value": {"detail": "Could not validate credentials"},
+                        },
+                    }
+                }
+            },
+        },
+        404: {
+            "description": "Bad request if order is none",
+            "content": {
+                "application/json": {
+                    "examples": {
+                        "Order_not_found": {
+                            "summary": "Order not found",
+                            "value": {"detail": "Order not found"},
+                        }
+                    }
+                },
+            },
+        },
+    },
+)
 async def get_order_detail(
     order: OrdersModel = Depends(get_order_by_id),
     user: UserModel = Depends(get_current_user),
@@ -133,7 +293,55 @@ async def get_order_detail(
     )
 
 
-@router.patch("/order/{order_id}/cancel/", response_model=MessageResponseSchema)
+@router.patch(
+    "/order/{order_id}/cancel/",
+    response_model=MessageResponseSchema,
+    status_code=status.HTTP_200_OK,
+    summary="Get detail my order by id",
+    description="<h3>Get detail my order by id</h3>",
+    responses={
+        401: {
+            "description": "Unauthorized - Missing or invalid credentials, or the user does not exist.",
+            "content": {
+                "application/json": {
+                    "examples": {
+                        "not_authenticated": {
+                            "summary": "No Authorization header",
+                            "value": {"detail": "Not authenticated"},
+                        },
+                        "user_not_found": {
+                            "summary": "User from token not found",
+                            "value": {"detail": "User not found"},
+                        },
+                        "token_not_found": {
+                            "summary": "Token from token not found",
+                            "value": {"detail": "Could not validate credentials"},
+                        },
+                    }
+                }
+            },
+        },
+        404: {
+            "description": "Bad request if order is none",
+            "content": {
+                "application/json": {
+                    "examples": {
+                        "Order_not_found": {
+                            "summary": "Order not found",
+                            "value": {"detail": "Order not found"},
+                        },
+                        "Order_status_invalid": {
+                            "summary": "Order status pending or canceled",
+                            "value": {
+                                "detail": "You cannot cancel an order if it has been paid for or has already been canceled."
+                            },
+                        },
+                    }
+                },
+            },
+        },
+    },
+)
 async def cancel_order(
     order: OrdersModel = Depends(get_order_by_id),
     db: AsyncSession = Depends(get_db),

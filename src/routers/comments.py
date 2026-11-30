@@ -2,6 +2,7 @@ from fastapi import APIRouter, HTTPException, Depends
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import joinedload, selectinload
+from starlette import status
 
 from src.dependencies.comments import get_comment_or_404, get_sub_comment_or_404
 from src.database.models.accounts import UserModel
@@ -35,7 +36,57 @@ router = APIRouter(tags=["Comments"])
 
 
 @router.post(
-    "/comment/{movie_id}/", response_model=CommentResponseSchema, status_code=201
+    "/comment/{movie_id}/",
+    response_model=CommentResponseSchema,
+    status_code=status.HTTP_201_CREATED,
+    summary="Added comment for movie",
+    description="Added comment for movie using in current user",
+    responses={
+        401: {
+            "description": "Unauthorized - Missing or invalid credentials, or the user does not exist.",
+            "content": {
+                "application/json": {
+                    "examples": {
+                        "not_authenticated": {
+                            "summary": "No Authorization header",
+                            "value": {"detail": "Not authenticated"},
+                        },
+                        "user_not_found": {
+                            "summary": "User from token not found",
+                            "value": {"detail": "User not found"},
+                        },
+                        "token_not_found": {
+                            "summary": "Token from token not found",
+                            "value": {"detail": "Could not validate credentials"},
+                        },
+                    }
+                }
+            },
+        },
+        403: {
+            "description": "Forbidden - The access token is invalid or expired.",
+            "content": {
+                "application/json": {"example": {"detail": "Insufficient permissions"}}
+            },
+        },
+        404: {
+            "description": "Not Found - The movie is not found",
+            "content": {
+                "application/json": {
+                    "examples": {
+                        "inactive_account": {
+                            "summary": "Account is not active",
+                            "value": {"detail": "This account is already activated."},
+                        },
+                        "movie_not_found": {
+                            "summary": "Movie does not exist",
+                            "value": {"detail": "Movie not found."},
+                        },
+                    }
+                }
+            },
+        },
+    },
 )
 async def add_movie_comment(
     comment: CommentRequestSchema,
@@ -62,9 +113,62 @@ async def add_movie_comment(
         raise HTTPException(status_code=404, detail=f"something went wrong {e}")
 
 
-@router.get("/comments/{movie_id}/", response_model=GetMovieCommentsResponseSchema)
+@router.get(
+    "/comments/{movie_id}/",
+    response_model=GetMovieCommentsResponseSchema,
+    status_code=status.HTTP_200_OK,
+    summary="Get list comments",
+    description="Get all comments for movie",
+    responses={
+        401: {
+            "description": "Unauthorized - Missing or invalid credentials, or the user does not exist.",
+            "content": {
+                "application/json": {
+                    "examples": {
+                        "not_authenticated": {
+                            "summary": "No Authorization header",
+                            "value": {"detail": "Not authenticated"},
+                        },
+                        "user_not_found": {
+                            "summary": "User from token not found",
+                            "value": {"detail": "User not found"},
+                        },
+                        "token_not_found": {
+                            "summary": "Token from token not found",
+                            "value": {"detail": "Could not validate credentials"},
+                        },
+                    }
+                }
+            },
+        },
+        403: {
+            "description": "Forbidden - The access token is invalid or expired.",
+            "content": {
+                "application/json": {"example": {"detail": "Insufficient permissions"}}
+            },
+        },
+        404: {
+            "description": "Not Found - The movie or comment not found",
+            "content": {
+                "application/json": {
+                    "examples": {
+                        "inactive_account": {
+                            "summary": "Account is not active",
+                            "value": {"detail": "This account is already activated."},
+                        },
+                        "movie_not_found": {
+                            "summary": "Movie does not exist",
+                            "value": {"detail": "Movie not found."},
+                        },
+                    }
+                }
+            },
+        },
+    },
+)
 async def get_movie_comments(
     movie: MovieModel = Depends(get_movie_or_404),
+    user: UserModel = Depends(get_current_user),
     pagination: Pagination = Depends(),
     db: AsyncSession = Depends(get_db),
 ):
@@ -102,8 +206,56 @@ async def get_movie_comments(
 
 @router.post(
     "/movie_comments/{comment_id}/",
+    status_code=status.HTTP_201_CREATED,
     response_model=ResponseSubCommentSchema,
-    status_code=201,
+    summary="Added sub comment",
+    description="Added sub comment for parent comment",
+    responses={
+        401: {
+            "description": "Unauthorized - Missing or invalid credentials, or the user does not exist.",
+            "content": {
+                "application/json": {
+                    "examples": {
+                        "not_authenticated": {
+                            "summary": "No Authorization header",
+                            "value": {"detail": "Not authenticated"},
+                        },
+                        "user_not_found": {
+                            "summary": "User from token not found",
+                            "value": {"detail": "User not found"},
+                        },
+                        "token_not_found": {
+                            "summary": "Token from token not found",
+                            "value": {"detail": "Could not validate credentials"},
+                        },
+                    }
+                }
+            },
+        },
+        403: {
+            "description": "Forbidden - The access token is invalid or expired.",
+            "content": {
+                "application/json": {"example": {"detail": "Insufficient permissions"}}
+            },
+        },
+        404: {
+            "description": "Not Found - this is comment not found",
+            "content": {
+                "application/json": {
+                    "examples": {
+                        "inactive_account": {
+                            "summary": "Account is not active",
+                            "value": {"detail": "This account is already activated."},
+                        },
+                        "comment_not_found": {
+                            "summary": "Parent comment does not exist",
+                            "value": {"detail": "Comment not found"},
+                        },
+                    }
+                }
+            },
+        },
+    },
 )
 async def add_sub_comment(
     comment: CommentRequestSchema,
@@ -129,7 +281,57 @@ async def add_sub_comment(
 
 
 @router.get(
-    "/movie_comments/{comment_id}/", response_model=GetSubCommentsResponseSchema
+    "/movie_comments/{comment_id}/",
+    response_model=GetSubCommentsResponseSchema,
+    status_code=status.HTTP_200_OK,
+    summary="Get sub comment",
+    description="Get sub comment in parent comment",
+    responses={
+        401: {
+            "description": "Unauthorized - Missing or invalid credentials, or the user does not exist.",
+            "content": {
+                "application/json": {
+                    "examples": {
+                        "not_authenticated": {
+                            "summary": "No Authorization header",
+                            "value": {"detail": "Not authenticated"},
+                        },
+                        "user_not_found": {
+                            "summary": "User from token not found",
+                            "value": {"detail": "User not found"},
+                        },
+                        "token_not_found": {
+                            "summary": "Token from token not found",
+                            "value": {"detail": "Could not validate credentials"},
+                        },
+                    }
+                }
+            },
+        },
+        403: {
+            "description": "Forbidden - The access token is invalid or expired.",
+            "content": {
+                "application/json": {"example": {"detail": "Insufficient permissions"}}
+            },
+        },
+        404: {
+            "description": "Not Found - this is comment not found or account is not active",
+            "content": {
+                "application/json": {
+                    "examples": {
+                        "inactive_account": {
+                            "summary": "Account is not active",
+                            "value": {"detail": "This account is already activated."},
+                        },
+                        "comment_not_found": {
+                            "summary": "Parent comment does not exist",
+                            "value": {"detail": "Comment not found"},
+                        },
+                    }
+                }
+            },
+        },
+    },
 )
 async def get_sub_comment(
     comment_in_db: CommentModel = Depends(get_comment_or_404),
@@ -181,7 +383,58 @@ async def get_sub_comment(
         raise HTTPException(status_code=404, detail=f"something went wrong {e}")
 
 
-@router.post("/{comment_id}/like/", response_model=CommentLikeResponseSchema)
+@router.post(
+    "/{comment_id}/like/",
+    response_model=CommentLikeResponseSchema,
+    summary="Added like for comment",
+    description="Added like for comment using current user",
+    responses={
+        401: {
+            "description": "Unauthorized - Missing or invalid credentials, or the user does not exist.",
+            "content": {
+                "application/json": {
+                    "examples": {
+                        "not_authenticated": {
+                            "summary": "No Authorization header",
+                            "value": {"detail": "Not authenticated"},
+                        },
+                        "user_not_found": {
+                            "summary": "User from token not found",
+                            "value": {"detail": "User not found"},
+                        },
+                        "token_not_found": {
+                            "summary": "Token from token not found",
+                            "value": {"detail": "Could not validate credentials"},
+                        },
+                    }
+                }
+            },
+        },
+        403: {
+            "description": "Forbidden - The access token is invalid or expired.",
+            "content": {
+                "application/json": {"example": {"detail": "Insufficient permissions"}}
+            },
+        },
+        404: {
+            "description": "Not Found - this is comment not found",
+            "content": {
+                "application/json": {
+                    "examples": {
+                        "inactive_account": {
+                            "summary": "Account is not active",
+                            "value": {"detail": "This account is already activated."},
+                        },
+                        "comment_not_found": {
+                            "summary": "Comment does not exist",
+                            "value": {"detail": "Comment not found"},
+                        },
+                    }
+                }
+            },
+        },
+    },
+)
 async def add_comment_like(
     request_like: CommentLikeRequestSchema,
     comment_in_db: CommentModel = Depends(get_comment_or_404),

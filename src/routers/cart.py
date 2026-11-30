@@ -20,7 +20,33 @@ from src.database.models.cart import CartModel
 router = APIRouter(tags=["Cart"])
 
 
-@router.get("/cart/", response_model=CartListResponseSchema)
+@router.get(
+    "/cart/",
+    response_model=CartListResponseSchema,
+    summary="Cart list",
+    description="Display cart items for current user",
+    status_code=status.HTTP_200_OK,
+    responses={
+        401: {
+            "description": "Unauthorized - missing or invalid access token",
+            "content": {"application/json": {"example": {"detail": "User not found"}}},
+        },
+        403: {
+            "description": "Account is not activated",
+            "content": {
+                "application/json": {
+                    "example": {"detail": "This account is already activated."}
+                }
+            },
+        },
+        404: {
+            "description": "Security error",
+            "content": {
+                "application/json": {"example": {"detail": "Insufficient permissions"}}
+            },
+        },
+    },
+)
 async def get_cart(
     cart: CartModel = Depends(get_cart_in_current_user),
     db: AsyncSession = Depends(get_db),
@@ -34,7 +60,74 @@ async def get_cart(
     )
 
 
-@router.post("/cart/{movie_id}/", response_model=MessageResponseSchema)
+@router.post(
+    "/cart/{movie_id}/",
+    response_model=MessageResponseSchema,
+    summary="Add Movie to Cart",
+    description="Add a movie to the cart of the current user.",
+    status_code=status.HTTP_200_OK,
+    responses={
+        401: {
+            "description": "Unauthorized - Missing or invalid credentials, or the user does not exist.",
+            "content": {
+                "application/json": {
+                    "examples": {
+                        "not_authenticated": {
+                            "summary": "No Authorization header",
+                            "value": {"detail": "Not authenticated"},
+                        },
+                        "user_not_found": {
+                            "summary": "User from token not found",
+                            "value": {"detail": "User not found"},
+                        },
+                    }
+                }
+            },
+        },
+        403: {
+            "description": "Forbidden - The access token is invalid or expired.",
+            "content": {
+                "application/json": {"example": {"detail": "Insufficient permissions"}}
+            },
+        },
+        404: {
+            "description": "Not Found - The movie or the cart does not exist, or the account is not active.",
+            "content": {
+                "application/json": {
+                    "examples": {
+                        "inactive_account": {
+                            "summary": "Account is not active",
+                            "value": {"detail": "This account is already activated."},
+                        },
+                        "movie_not_found": {
+                            "summary": "Movie does not exist",
+                            "value": {"detail": "Movie not found."},
+                        },
+                    }
+                }
+            },
+        },
+        409: {
+            "description": "Conflict - The movie is already purchased or already in the cart.",
+            "content": {
+                "application/json": {
+                    "examples": {
+                        "already_purchased": {
+                            "summary": "Movie is in a PAID order",
+                            "value": {
+                                "detail": "This film has already been purchased."
+                            },
+                        },
+                        "already_in_cart": {
+                            "summary": "Movie is already in the cart",
+                            "value": {"detail": "This movie is already in the cart."},
+                        },
+                    }
+                }
+            },
+        },
+    },
+)
 async def add_movie_in_cart(
     cart: CartModel = Depends(get_cart_in_current_user),
     movie: MovieModel = Depends(get_movie_or_404),
@@ -69,7 +162,55 @@ async def add_movie_in_cart(
     return {"message": "movie added to cart"}
 
 
-@router.delete("/cart/{movie_id}/", response_model=MessageResponseSchema)
+@router.delete(
+    "/cart/{movie_id}/",
+    response_model=MessageResponseSchema,
+    summary="deleted movie from cart",
+    description="deleted movie from cart in current user",
+    status_code=status.HTTP_200_OK,
+    responses={
+        401: {
+            "description": "Unauthorized - Missing or invalid credentials, or the user does not exist.",
+            "content": {
+                "application/json": {
+                    "examples": {
+                        "not_authenticated": {
+                            "summary": "No Authorization header",
+                            "value": {"detail": "Not authenticated"},
+                        },
+                        "user_not_found": {
+                            "summary": "User from token not found",
+                            "value": {"detail": "User not found"},
+                        },
+                    }
+                }
+            },
+        },
+        403: {
+            "description": "Forbidden - The access token is invalid or expired.",
+            "content": {
+                "application/json": {"example": {"detail": "Insufficient permissions"}}
+            },
+        },
+        404: {
+            "description": "Not Found - The movie or the account is not active.",
+            "content": {
+                "application/json": {
+                    "examples": {
+                        "inactive_account": {
+                            "summary": "Account is not active",
+                            "value": {"detail": "This account is already activated."},
+                        },
+                        "movie_not_found": {
+                            "summary": "Movie does not exist",
+                            "value": {"detail": "Movie not found."},
+                        },
+                    }
+                }
+            },
+        },
+    },
+)
 async def remove_movie_in_cart(
     cart: CartModel = Depends(get_cart_in_current_user),
     movie: MovieModel = Depends(get_movie_or_404),
@@ -90,7 +231,38 @@ async def remove_movie_in_cart(
     return {"message": "movie removed from cart"}
 
 
-@router.delete("/cart/", response_model=MessageResponseSchema)
+@router.delete(
+    "/cart/",
+    response_model=MessageResponseSchema,
+    summary="Clear cart",
+    description="deleted all movie from cart in current user",
+    status_code=status.HTTP_200_OK,
+    responses={
+        401: {
+            "description": "Unauthorized - Missing or invalid credentials, or the user does not exist.",
+            "content": {
+                "application/json": {
+                    "examples": {
+                        "not_authenticated": {
+                            "summary": "No Authorization header",
+                            "value": {"detail": "Not authenticated"},
+                        },
+                        "user_not_found": {
+                            "summary": "User from token not found",
+                            "value": {"detail": "User not found"},
+                        },
+                    }
+                }
+            },
+        },
+        403: {
+            "description": "Forbidden - The access token is invalid or expired.",
+            "content": {
+                "application/json": {"example": {"detail": "Insufficient permissions"}}
+            },
+        },
+    },
+)
 async def clear_cart(
     cart: CartModel = Depends(get_cart_in_current_user),
     db: AsyncSession = Depends(get_db),

@@ -27,7 +27,71 @@ settings = get_settings()
 stripe.api_key = settings.STRIPE_SECRET_KEY
 
 
-@router.post("/checkout/", status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/checkout/",
+    summary="Create Checkout Session",
+    description=(
+        "Create a Stripe Checkout session for the pending order of the current user "
+        "and return the payment page URL."
+    ),
+    status_code=status.HTTP_201_CREATED,
+    responses={
+        201: {
+            "description": "Created - Checkout session created.",
+            "content": {
+                "application/json": {
+                    "example": {
+                        "checkout_url": "https://checkout.stripe.com/c/pay/cs_test_..."
+                    }
+                }
+            },
+        },
+        401: {
+            "description": "Unauthorized - Missing or invalid credentials, or the user does not exist.",
+            "content": {
+                "application/json": {
+                    "examples": {
+                        "not_authenticated": {
+                            "summary": "No Authorization header",
+                            "value": {"detail": "Not authenticated"},
+                        },
+                        "user_not_found": {
+                            "summary": "User from token not found",
+                            "value": {"detail": "User not found"},
+                        },
+                    }
+                }
+            },
+        },
+        403: {
+            "description": "Forbidden - The access token is invalid or expired.",
+            "content": {
+                "application/json": {"example": {"detail": "Insufficient permissions"}}
+            },
+        },
+        404: {
+            "description": "Not Found - The order does not exist, or the account is not active.",
+            "content": {
+                "application/json": {
+                    "examples": {
+                        "order_not_found": {
+                            "summary": "No order to pay",
+                            "value": {"detail": "Order not found"},
+                        },
+                        "inactive_account": {
+                            "summary": "Account is not active",
+                            "value": {"detail": "This account is already activated."},
+                        },
+                    }
+                }
+            },
+        },
+        500: {
+            "description": "Internal Server Error - Stripe returned an error.",
+            "content": {"application/json": {"example": {"detail": "Stripe error"}}},
+        },
+    },
+)
 async def create_checkout_session(
     order: OrdersModel = Depends(pay_order),
     current_user: UserModel = Depends(get_current_user),
@@ -61,7 +125,34 @@ async def create_checkout_session(
         raise HTTPException(status_code=500, detail=str(e))
 
 
-@router.post("/webhook/")
+@router.post(
+    "/webhook/",
+    summary="webhook payment",
+    description=(
+        "Create a Stripe Checkout session for the pending order of the current user "
+        "and return the payment page URL."
+    ),
+    status_code=status.HTTP_200_OK,
+    responses={
+        400: {
+            "description": "Check signature for webhook payment",
+            "content": {
+                "application/json": {
+                    "examples": {
+                        "Invalid_signature": {
+                            "summary": "invalid signature",
+                            "value": {"detail": "Invalid signature"},
+                        },
+                        "valid_order_for_payment": {
+                            "summary": "Validation order for payment",
+                            "value": {"detail": "Payment was successful"},
+                        },
+                    }
+                }
+            },
+        },
+    },
+)
 async def stripe_webhook(request: Request, db: AsyncSession = Depends(get_db)):
     payload = await request.body()
     sig_header = request.headers.get("stripe-signature")
@@ -118,7 +209,30 @@ async def stripe_webhook(request: Request, db: AsyncSession = Depends(get_db)):
     return {"status": "success"}
 
 
-@router.get("/success/")
+@router.get(
+    "/success/",
+    summary="success payment",
+    description=(
+        "Processing a successful payment and sending a notification"
+        " with the details to the user's email address"
+    ),
+    status_code=status.HTTP_200_OK,
+    responses={
+        404: {
+            "description": "Check signature for webhook payment",
+            "content": {
+                "application/json": {
+                    "examples": {
+                        "exceptions": {
+                            "summary": "error processing a successful event",
+                            "value": {"detail": "'Exceptions'"},
+                        },
+                    }
+                }
+            },
+        },
+    },
+)
 async def stripe_success(
     session_id: str,
     email_sender: EmailSenderInterface = Depends(get_accounts_email_notificator),
@@ -155,7 +269,49 @@ async def stripe_success(
         raise HTTPException(status_code=500, detail=str(e))
 
 
-@router.get("/payments/", response_model=PaymentListsSchema)
+@router.get(
+    "/payments/",
+    response_model=PaymentListsSchema,
+    summary="Get all my payments",
+    description="<h3>get all my payments, with the option to "
+    "filter by payment status: SUCCESSFUL, CANCELED, REFUNDED, </h3>",
+    responses={
+        401: {
+            "description": "Unauthorized - Missing or invalid credentials, or the user does not exist.",
+            "content": {
+                "application/json": {
+                    "examples": {
+                        "not_authenticated": {
+                            "summary": "No Authorization header",
+                            "value": {"detail": "Not authenticated"},
+                        },
+                        "user_not_found": {
+                            "summary": "User from token not found",
+                            "value": {"detail": "User not found"},
+                        },
+                        "token_not_found": {
+                            "summary": "Token from token not found",
+                            "value": {"detail": "Could not validate credentials"},
+                        },
+                    }
+                }
+            },
+        },
+        404: {
+            "description": "Payments not found",
+            "content": {
+                "application/json": {
+                    "examples": {
+                        "payments_not_found": {
+                            "summary": "Payments not found",
+                            "value": {"detail": "Payments not found"},
+                        }
+                    }
+                }
+            },
+        },
+    },
+)
 async def get_my_payments(
     status: Optional[StatusPaymentsEnum] = None,
     current_user: UserModel = Depends(get_current_user),
@@ -175,6 +331,50 @@ async def get_my_payments(
 
 @router.post(
     "/{payment_id}/refund/",
+    status_code=status.HTTP_200_OK,
+    summary="Payment refund request",
+    description="<h3>Creating a refund session on the Stripe side, updating the "
+    "payment status to 'refunded' and changing the order status to 'cancelled'</h3>",
+    responses={
+        401: {
+            "description": "Unauthorized - Missing or invalid credentials, or the user does not exist.",
+            "content": {
+                "application/json": {
+                    "examples": {
+                        "not_authenticated": {
+                            "summary": "No Authorization header",
+                            "value": {"detail": "Not authenticated"},
+                        },
+                        "user_not_found": {
+                            "summary": "User from token not found",
+                            "value": {"detail": "User not found"},
+                        },
+                        "token_not_found": {
+                            "summary": "Token from token not found",
+                            "value": {"detail": "Could not validate credentials"},
+                        },
+                    }
+                }
+            },
+        },
+        404: {
+            "description": "Payments not found",
+            "content": {
+                "application/json": {
+                    "examples": {
+                        "payments_not_found": {
+                            "summary": "Payments not found",
+                            "value": {"detail": "Payments not found"},
+                        },
+                        "exceptions": {
+                            "summary": "Something went wrong",
+                            "value": {"detail": "Something went wrong"},
+                        },
+                    }
+                }
+            },
+        },
+    },
 )
 async def refund_payment(
     payment_id: int,

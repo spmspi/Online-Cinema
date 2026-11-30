@@ -28,6 +28,71 @@ router = APIRouter(tags=["Profiles"], prefix="/profiles")
     "/users/{user_id}/profile/",
     response_model=ProfileResponseSchema,
     status_code=status.HTTP_201_CREATED,
+    summary="Creates a user profile.",
+    description="<h3>Creating a user profile, uploading the "
+    "avatar to S3 storage, and saving profile details to the database</h3>",
+    responses={
+        400: {
+            "description": "Bad Request - Profile already exists for this user.",
+            "content": {
+                "application/json": {
+                    "examples": {
+                        "profile_already_exists": {
+                            "summary": "Profile already exists",
+                            "value": {"detail": "User already has a profile."},
+                        }
+                    }
+                }
+            },
+        },
+        401: {
+            "description": "Unauthorized - Invalid token, inactive user, or user not found.",
+            "content": {
+                "application/json": {
+                    "examples": {
+                        "invalid_token": {
+                            "summary": "Invalid or expired token",
+                            "value": {"detail": "Could not validate credentials"},
+                        },
+                        "user_not_found_or_inactive": {
+                            "summary": "Target user not found or inactive",
+                            "value": {"detail": "User not found or not active."},
+                        },
+                    }
+                }
+            },
+        },
+        403: {
+            "description": "Forbidden - Insufficient permissions to create profile for another user.",
+            "content": {
+                "application/json": {
+                    "examples": {
+                        "permission_denied": {
+                            "summary": "Permission denied",
+                            "value": {
+                                "detail": "You don't have permission to edit this profile."
+                            },
+                        }
+                    }
+                }
+            },
+        },
+        500: {
+            "description": "Internal Server Error - Failed to upload avatar to S3.",
+            "content": {
+                "application/json": {
+                    "examples": {
+                        "s3_upload_error": {
+                            "summary": "Avatar upload failed",
+                            "value": {
+                                "detail": "Failed to upload avatar. Please try again later."
+                            },
+                        }
+                    }
+                }
+            },
+        },
+    },
 )
 async def create_profile(
     user_id: int,
@@ -37,6 +102,30 @@ async def create_profile(
     s3_client: S3StorageInterface = Depends(get_s3_storage_client),
     profile_data: ProfileCreateSchema = Depends(ProfileCreateSchema.from_form),
 ) -> ProfileResponseSchema:
+    """
+    Creates a user profile.
+
+    Steps:
+    - Validate user authentication token.
+    - Check if the user already has a profile.
+    - Upload avatar to S3 storage.
+    - Store profile details in the database.
+
+    Args:
+        user_id (int): The ID of the user for whom the profile is being created.
+        token (str): The authentication token.
+        jwt_manager (JWTAuthManagerInterface): JWT manager for decoding tokens.
+        db (AsyncSession): The asynchronous database session.
+        s3_client (S3StorageInterface): The asynchronous S3 storage client.
+        profile_data (ProfileCreateSchema): The profile data from the form.
+
+    Returns:
+        ProfileResponseSchema: The created user profile details.
+
+    Raises:
+        HTTPException: If authentication fails, if the user is not found or inactive,
+                       or if the profile already exists, or if S3 upload fails.
+    """
     try:
         payload = jwt_manager.decode_access_token(token)
         token_user_id = payload.get("user_id")

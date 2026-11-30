@@ -24,6 +24,7 @@ async def get_current_user(
         if not payload:
             raise HTTPException(
                 status_code=401,
+                detail="Could not validate credentials",
             )
         user_id = payload.get("user_id")
         stmt = select(UserModel).where(UserModel.id == user_id)

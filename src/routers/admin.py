@@ -49,7 +49,26 @@ router = APIRouter(
 @router.post(
     "/movies/",
     response_model=MovieDetailResponseSchema,
+    summary="Create Movie",
+    description="Create a movie. Certification, genres, stars and directors are created if missing.",
     status_code=status.HTTP_201_CREATED,
+    responses={
+        401: {"description": "Unauthorized - Missing or invalid access token."},
+        404: {"description": "insufficient permissions for these actions"},
+        409: {
+            "description": "Conflict - A movie with the same name, year and duration already exists.",
+            "content": {
+                "application/json": {
+                    "example": {
+                        "detail": "A movie with the name 'Inception', release date '2010', and 148 minute already exists."
+                    }
+                }
+            },
+        },
+        400: {
+            "description": "Bad Request - The movie could not be created (error text in `detail`)."
+        },
+    },
 )
 async def create_movie(
     movie_data: MovieCreateRequestSchema,
@@ -110,7 +129,34 @@ async def create_movie(
         raise HTTPException(status_code=400, detail=f"{e}")
 
 
-@router.delete("/movies/{movie_id}/", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete(
+    "/movies/{movie_id}/",
+    summary="Delete Movie",
+    description="Delete a movie unless it belongs to an order with status PENDING or PAID.",
+    status_code=status.HTTP_204_NO_CONTENT,
+    responses={
+        401: {"description": "Unauthorized - Missing or invalid access token."},
+        404: {"description": "insufficient permissions for these actions"},
+        404: {
+            "description": "Not Found - Movie does not exist.",
+            "content": {
+                "application/json": {
+                    "example": {"detail": "Movie with the given ID was not found."}
+                }
+            },
+        },
+        400: {
+            "description": "Bad Request - Movie is part of an active order.",
+            "content": {
+                "application/json": {
+                    "example": {
+                        "detail": "The film cannot be deleted because it is part of an order with a status of 'PAID'."
+                    }
+                }
+            },
+        },
+    },
+)
 async def delete_movie(
     movie_id: int,
     db: AsyncSession = Depends(get_db),
@@ -144,7 +190,23 @@ async def delete_movie(
     return {"detail": "Movie deleted successfully."}
 
 
-@router.patch("/movies/{movie_id}/")
+@router.patch(
+    "/movies/{movie_id}/",
+    summary="Update Movie",
+    description="Partially update a movie. Only the fields that are sent are changed.",
+    status_code=status.HTTP_200_OK,
+    responses={
+        401: {"description": "Unauthorized - Missing or invalid access token."},
+        404: {"description": "insufficient permissions for these actions"},
+        404: {"description": "Not Found - Movie does not exist."},
+        400: {
+            "description": "Bad Request - Invalid input data.",
+            "content": {
+                "application/json": {"example": {"detail": "Invalid input data."}}
+            },
+        },
+    },
+)
 async def update_movie(
     movie_data: MovieUpdateSchema,
     movie: MovieModel = Depends(get_movie_or_404),
@@ -167,6 +229,24 @@ async def update_movie(
 @router.post(
     "/activate_account/",
     response_model=MessageResponseSchema,
+    summary="Activate User Account",
+    description="Activate a user's account by email, without an activation token.",
+    status_code=status.HTTP_200_OK,
+    responses={
+        401: {"description": "Unauthorized - Missing or invalid access token."},
+        404: {
+            "description": "Not Found - User does not exist.",
+            "content": {"application/json": {"example": {"detail": "User not found"}}},
+        },
+        400: {
+            "description": "Bad Request - Account is already active.",
+            "content": {
+                "application/json": {
+                    "example": {"detail": "This account is already activated."}
+                }
+            },
+        },
+    },
 )
 async def activate_account(
     email: ActivateAccountRequestSchema,
@@ -193,6 +273,33 @@ async def activate_account(
 @router.post(
     "/group_change/",
     response_model=MessageResponseSchema,
+    summary="Change User Group",
+    description="Move an active user to another group (role).",
+    status_code=status.HTTP_200_OK,
+    responses={
+        401: {"description": "Unauthorized - Missing or invalid access token."},
+        404: {
+            "description": "Not Found - User does not exist.",
+            "content": {"application/json": {"example": {"detail": "User not found"}}},
+        },
+        400: {
+            "description": "Bad Request - Account is not active or the group does not exist.",
+            "content": {
+                "application/json": {
+                    "examples": {
+                        "not_active": {
+                            "summary": "Inactive account",
+                            "value": {"detail": "This account has not been activated."},
+                        },
+                        "no_group": {
+                            "summary": "Unknown group",
+                            "value": {"detail": "Specified group not found."},
+                        },
+                    }
+                }
+            },
+        },
+    },
 )
 async def group_change(
     data: ChangeGroupSchema,
@@ -231,7 +338,18 @@ async def group_change(
     return MessageResponseSchema(message="Changed successfully.")
 
 
-@router.get("/cart/{user_id}/", response_model=CartListResponseSchema)
+@router.get(
+    "/cart/{user_id}/",
+    response_model=CartListResponseSchema,
+    summary="Get User Cart",
+    description="Return the cart of any user.",
+    status_code=status.HTTP_200_OK,
+    responses={
+        401: {"description": "Unauthorized - Missing or invalid access token."},
+        403: {"description": "Forbidden - Admin permissions required."},
+        404: {"description": "Not Found - Cart or user does not exist."},
+    },
+)
 async def get_cart_for_admin(
     user_id: int,
     cart: CartModel = Depends(get_cart_admin),
@@ -247,7 +365,21 @@ async def get_cart_for_admin(
     )
 
 
-@router.get("/orders/", response_model=AdminOrderDetailSchema)
+@router.get(
+    "/orders/",
+    response_model=AdminOrderDetailSchema,
+    summary="List Orders",
+    description="List all orders, optionally filtered by `status_order` and `user_id`. Sorted by creation date.",
+    status_code=status.HTTP_200_OK,
+    responses={
+        401: {"description": "Unauthorized - Missing or invalid access token."},
+        403: {"description": "Forbidden - Admin permissions required."},
+        400: {
+            "description": "Bad Request - The user from `user_id` does not exist.",
+            "content": {"application/json": {"example": {"detail": "User not found"}}},
+        },
+    },
+)
 async def get_orders_user(
     status_order: Optional[StatusOrderEnum] = None,
     user_id: Optional[int] = None,
@@ -279,7 +411,17 @@ async def get_orders_user(
     )
 
 
-@router.get("/payments/", response_model=PaymentListsSchema)
+@router.get(
+    "/payments/",
+    response_model=PaymentListsSchema,
+    summary="List payments",
+    description="List all payments, optionally filtered by `StatusPaymentsEnum`",
+    status_code=status.HTTP_200_OK,
+    responses={
+        401: {"description": "Unauthorized - Missing or invalid access token."},
+        404: {"description": "insufficient permissions for these actions"},
+    },
+)
 async def get_all_payments(
     status: Optional[StatusPaymentsEnum] = None,
     db: AsyncSession = Depends(get_db),
