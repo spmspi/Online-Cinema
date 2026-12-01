@@ -14,6 +14,7 @@ services:
   web:
     container_name: cinema_web
     build: .
+    working_dir: /usr/src/fastapi
     restart: always
     command: ["uvicorn", "src.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload"]
     env_file:
@@ -125,7 +126,9 @@ services:
   celery_worker:
     build: .
     container_name: cinema_celery_worker
-    command: celery_app -A src.celery_app.celery_app:celery_app worker --loglevel=info
+    command: celery -A src.celery_app.celery_app:celery_app worker --loglevel=info
+    env_file:
+      - .env
     environment:
       - PYTHONPATH=/app
     volumes:
@@ -138,7 +141,9 @@ services:
   celery_beat:
     build: .
     container_name: cinema_celery_beat
-    command: celery_app -A src.celery_app.celery_app:celery_app beat --loglevel=info
+    command: celery -A src.celery_app.celery_app:celery_app beat --loglevel=info
+    env_file:
+      - .env
     environment:
       - PYTHONPATH=/app
     volumes:
@@ -151,9 +156,11 @@ services:
   flower:
     build: .
     container_name: cinema_flower
-    command: ["python", "-m", "celery_app", "-A", "src.celery_app.celery_app:celery_app", "flower", "--port=5555"]
+    command: ["python", "-m", "celery", "-A", "src.celery_app.celery_app:celery_app", "flower", "--port=5555"]
     ports:
       - "5555:5555"
+    env_file:
+      - .env
     environment:
       - CELERY_BROKER_URL=redis://redis:6379/0
       - CELERY_RESULT_BACKEND=redis://redis:6379/0
