@@ -15,6 +15,7 @@ from src.database.models.accounts import (
     UserGroupEnum,
     RefreshTokenModel,
 )
+from tests.service_tests import AuthTestHelper
 
 
 @pytest.mark.asyncio
@@ -1013,3 +1014,38 @@ async def test_exceptions_login(client, db_session):
     assert (
         login_response.json() == expected_detail
     ), f"Expected {expected_detail}, got {login_response.json()}"
+
+
+@pytest.mark.asyncio
+async def test_change_password_using_old_password(client, db_session):
+    """
+    Testing password change using the old password
+    """
+    auth = AuthTestHelper(client, db_session)
+    headers = await auth.get_auth_headers(group_name=UserGroupEnum.USER)
+    user = await auth.get_user()
+
+    payload = {"old_password": "StrongPassword123!", "new_password": "NewPassword123!"}
+
+    response = await client.post("/reset_old_password/", json=payload, headers=headers)
+    assert response.status_code == 200, "Expected status code 200 OK."
+
+    await db_session.refresh(user)
+    assert user.verify_password(payload["new_password"]), "The new password does not match the one in the database."
+
+@pytest.mark.asyncio
+async def test_change_password_using_old_password_error(client, db_session):
+    """
+    Testing for errors when changing a password (providing an incorrect password)
+    """
+    auth = AuthTestHelper(client, db_session)
+    headers = await auth.get_auth_headers(group_name=UserGroupEnum.USER)
+    user = await auth.get_user()
+
+    payload = {"old_password": "ErrorPassword123!!", "new_password": "NewPassword123!"}
+
+    response = await client.post("/reset_old_password/", json=payload, headers=headers)
+    assert response.status_code == 400, "Expected status code 400"
+
+    await db_session.refresh(user)
+    assert user.verify_password("StrongPassword123!"), "The password was changed, even though an incorrect old password was provided."
