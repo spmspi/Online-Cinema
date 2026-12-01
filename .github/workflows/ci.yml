@@ -1,0 +1,27 @@
+name: CI
+on:
+  push:
+    branches: [develop, main]
+  pull_request:
+
+jobs:
+  test:
+    timeout-minutes: 15
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Create .env
+        run: cp .env.sample .env
+
+      - name: Build image
+        run: docker compose -p cinema_test -f docker-compose-test.yml build web
+
+      - name: Run tests
+        run: >
+          docker compose -p cinema_test -f docker-compose-test.yml
+          run --rm web pytest --cov=src --cov-fail-under=75
+
+      - name: Cleanup
+        if: always()
+        run: docker compose -p cinema_test -f docker-compose-test.yml down -v
