@@ -1,25 +1,25 @@
-from typing import Optional
-
-from fastapi import APIRouter, HTTPException, Request, status, Depends
 import stripe
-from sqlalchemy import select
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from fastapi.responses import JSONResponse
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from src.schemas.payments import PaymentListsSchema, PaymentsSchema
-from src.schemas.movies import MovieListSchema
-from src.dependencies.service import get_accounts_email_notificator
-from src.notifications.interfaces import EmailSenderInterface
-from src.database.models.order import StatusOrderEnum, OrderItemModel
-from src.database.models.payments import PaymentsItemModel
 from src.config.dependencies import get_settings
-from src.database.models.order import OrdersModel
-from src.dependencies.payments import pay_order
-from src.dependencies.user import get_current_user
-from src.database.models.accounts import UserModel
-from src.database.models.payments import PaymentsModel, StatusPaymentsEnum
 from src.database import get_db
+from src.database.models.accounts import UserModel
+from src.database.models.order import OrderItemModel, OrdersModel, StatusOrderEnum
+from src.database.models.payments import (
+    PaymentsItemModel,
+    PaymentsModel,
+    StatusPaymentsEnum,
+)
+from src.dependencies.payments import pay_order
+from src.dependencies.service import get_accounts_email_notificator
+from src.dependencies.user import get_current_user
+from src.notifications.interfaces import EmailSenderInterface
+from src.schemas.movies import MovieListSchema
+from src.schemas.payments import PaymentListsSchema, PaymentsSchema
 
 router = APIRouter(tags=["payments"])
 
@@ -313,7 +313,7 @@ async def stripe_success(
     },
 )
 async def get_my_payments(
-    status: Optional[StatusPaymentsEnum] = None,
+    status: StatusPaymentsEnum | None = None,
     current_user: UserModel = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):

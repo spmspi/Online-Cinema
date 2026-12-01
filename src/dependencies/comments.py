@@ -1,5 +1,6 @@
 from fastapi import Depends, HTTPException
 from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from src.database import get_db
@@ -7,7 +8,6 @@ from src.database.models.comments import (
     CommentModel,
     SubCommentModel,
 )
-from sqlalchemy.ext.asyncio import AsyncSession
 
 
 async def get_comment_or_404(

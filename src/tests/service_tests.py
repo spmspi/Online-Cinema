@@ -3,11 +3,11 @@ import hmac
 import json
 import time
 
+from httpx import AsyncClient
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
-from httpx import AsyncClient
 
-from src.database.models.accounts import UserModel, UserGroupModel, UserGroupEnum
+from src.database.models.accounts import UserGroupEnum, UserGroupModel, UserModel
 
 
 class AuthTestHelper:
@@ -59,9 +59,9 @@ class AuthTestHelper:
             self.login_url,
             json={"email": email, "password": password},
         )
-        assert (
-            response.status_code == 200
-        ), f"Login failed: {response.status_code}, {response.text}"
+        assert response.status_code == 200, (
+            f"Login failed: {response.status_code}, {response.text}"
+        )
         return response.json()
 
     async def get_access_token(self, email: str, password: str) -> str:
@@ -118,6 +118,6 @@ def build_event(
 def build_header(payload: str, secret: str, timestamp: int | None = None) -> str:
     """Build a header, for testing webhooks"""
     timestamp = timestamp or int(time.time())
-    signed = f"{timestamp}.{payload}".encode("utf-8")
+    signed = f"{timestamp}.{payload}".encode()
     signature = hmac.new(secret.encode("utf-8"), signed, hashlib.sha256).hexdigest()
     return f"t={timestamp},v1={signature}"

@@ -1,13 +1,14 @@
-from datetime import datetime, timezone, timedelta
+from datetime import UTC, datetime, timedelta
+
 import pytest
 from sqlalchemy import select
 
-from src.database.models.order import OrdersModel, OrderItemModel, StatusOrderEnum
 from src.celery_app.tasks import (
     check_status_order_task_async,
     cleanup_tokens_task_async,
 )
-from src.database.models.accounts import UserGroupEnum, RefreshTokenModel
+from src.database.models.accounts import RefreshTokenModel, UserGroupEnum
+from src.database.models.order import OrderItemModel, OrdersModel, StatusOrderEnum
 from src.tests.service_tests import AuthTestHelper
 
 
@@ -67,9 +68,9 @@ async def test_check_status_order_task(
     )
 
     assert order_valid is not None
-    assert (
-        order_valid.status == StatusOrderEnum.PENDING
-    ), "A valid order was change status after the task was completed. Status: "
+    assert order_valid.status == StatusOrderEnum.PENDING, (
+        "A valid order was change status after the task was completed. Status: "
+    )
 
 
 @pytest.mark.asyncio
@@ -84,11 +85,11 @@ async def test_check_delete_overdue_refresh_token_task(
     - Verification that a valid token remains in the database, while an expired one has been deleted
     """
     auth = AuthTestHelper(client, db_session)
-    headers = await auth.get_auth_headers(group_name=UserGroupEnum.USER)
+    await auth.get_auth_headers(group_name=UserGroupEnum.USER)
 
     new_token = RefreshTokenModel(
         user_id=1,
-        expires_at=datetime.now(timezone.utc) - timedelta(hours=1),
+        expires_at=datetime.now(UTC) - timedelta(hours=1),
     )
 
     db_session.add(new_token)
@@ -102,14 +103,14 @@ async def test_check_delete_overdue_refresh_token_task(
     result = await db_session.execute(stmt)
     token_valid = result.scalar_one_or_none()
 
-    assert (
-        token_valid is not None
-    ), "The valid token was deleted after the task was completed."
+    assert token_valid is not None, (
+        "The valid token was deleted after the task was completed."
+    )
 
     stmt = select(RefreshTokenModel).where(RefreshTokenModel.user_id == new_token.id)
     result = await db_session.execute(stmt)
     token_exp = result.scalar_one_or_none()
 
-    assert (
-        token_exp is None
-    ), "The refresh token was expected to be canceled after remaining "
+    assert token_exp is None, (
+        "The refresh token was expected to be canceled after remaining "
+    )

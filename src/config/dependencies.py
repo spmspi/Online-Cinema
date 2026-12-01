@@ -2,12 +2,12 @@ import os
 
 from fastapi import Depends
 
-from src.config.settings import TestingSettings, Settings, BaseAppSettings
-from src.notifications.interfaces import EmailSenderInterface
+from src.config.settings import BaseAppSettings, Settings, TestingSettings
 from src.notifications.emails import EmailSender
+from src.notifications.interfaces import EmailSenderInterface
 from src.security.interface_token import JWTAuthManagerInterface
 from src.security.token_manager import JWTAuthManager
-from src.storage.s3 import S3StorageInterface, S3StorageClient
+from src.storage.s3 import S3StorageClient, S3StorageInterface
 
 
 def get_settings() -> BaseAppSettings:

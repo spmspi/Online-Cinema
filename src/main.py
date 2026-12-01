@@ -1,14 +1,15 @@
 from fastapi import FastAPI
+
 from src.lifespan import lifespan
-from src.routers.movies import router as movies_router
 from src.routers.accounts import router as accounts_router
-from src.routers.profiles import router as profiles_router
-from src.routers.comments import router as comments_router
-from src.routers.cart import router as cart_router
-from src.routers.order import router as orders_router
-from src.routers.admin import router as admin_router
-from src.routers.payments import router as payments_router
 from src.routers.activities import users_activity_router
+from src.routers.admin import router as admin_router
+from src.routers.cart import router as cart_router
+from src.routers.comments import router as comments_router
+from src.routers.movies import router as movies_router
+from src.routers.order import router as orders_router
+from src.routers.payments import router as payments_router
+from src.routers.profiles import router as profiles_router
 
 app = FastAPI(title="Cinema", description="Description of project", lifespan=lifespan)
 

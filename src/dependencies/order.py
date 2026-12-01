@@ -1,16 +1,15 @@
 from fastapi import Depends, HTTPException
+from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 from starlette import status
-from sqlalchemy import select, func, or_, delete
 
-from src.database.models.order import OrdersModel, OrderItemModel, StatusOrderEnum
-from src.database.models.accounts import UserModel
-from src.dependencies.user import get_current_user
-from src.database.models.cart import CartItemModel
-from src.dependencies.cart import get_cart_in_current_user
 from src.database import get_db
-from src.database.models.cart import CartModel
+from src.database.models.accounts import UserModel
+from src.database.models.cart import CartItemModel, CartModel
+from src.database.models.order import OrderItemModel, OrdersModel, StatusOrderEnum
+from src.dependencies.cart import get_cart_in_current_user
+from src.dependencies.user import get_current_user
 
 
 async def clear_cart_db(

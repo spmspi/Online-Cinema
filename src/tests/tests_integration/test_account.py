@@ -1,19 +1,18 @@
-import asyncio
-from datetime import datetime, timezone, timedelta
+from datetime import UTC, datetime, timedelta
 from unittest.mock import patch
 
 import pytest
-from sqlalchemy import select, delete, func
+from sqlalchemy import delete, func, select
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import joinedload
 
 from src.database.models.accounts import (
-    UserModel,
     ActivationTokenModel,
     PasswordResetTokenModel,
-    UserGroupModel,
-    UserGroupEnum,
     RefreshTokenModel,
+    UserGroupEnum,
+    UserGroupModel,
+    UserModel,
 )
 from tests.service_tests import AuthTestHelper
 
@@ -37,30 +36,28 @@ async def test_register_user_success(client, db_session, seed_user_groups):
     result = await db_session.execute(stmt_user)
     created_user = result.scalars().first()
     assert created_user is not None, "User was not created in the database."
-    assert (
-        created_user.email == payload["email"]
-    ), "Created user's email does not match."
+    assert created_user.email == payload["email"], (
+        "Created user's email does not match."
+    )
 
     stmt_token = select(ActivationTokenModel).where(
         ActivationTokenModel.user_id == created_user.id
     )
     result = await db_session.execute(stmt_token)
     activation_token = result.scalars().first()
-    assert (
-        activation_token is not None
-    ), "Activation token was not created in the database."
-    assert (
-        activation_token.user_id == created_user.id
-    ), "Activation token's user_id does not match."
+    assert activation_token is not None, (
+        "Activation token was not created in the database."
+    )
+    assert activation_token.user_id == created_user.id, (
+        "Activation token's user_id does not match."
+    )
     assert activation_token.token is not None, "Activation token has no token value."
 
     expires_at = activation_token.expires_at
     if expires_at.tzinfo is None:
-        expires_at = expires_at.replace(tzinfo=timezone.utc)
+        expires_at = expires_at.replace(tzinfo=UTC)
 
-    assert expires_at > datetime.now(
-        timezone.utc
-    ), "Activation token is already expired."
+    assert expires_at > datetime.now(UTC), "Activation token is already expired."
 
 
 @pytest.mark.asyncio
@@ -98,9 +95,9 @@ async def test_register_user_password_validation(
     assert response.status_code == 422, "Expected status code 422 for invalid input."
 
     response_data = response.json()
-    assert expected_error in str(
-        response_data
-    ), f"Expected error message: {expected_error}"
+    assert expected_error in str(response_data), (
+        f"Expected error message: {expected_error}"
+    )
 
 
 @pytest.mark.asyncio
@@ -119,15 +116,15 @@ async def test_register_user_internal_server_error(client, seed_user_groups):
     with patch("src.routers.accounts.AsyncSession.commit", side_effect=SQLAlchemyError):
         response = await client.post("/register/", json=payload)
 
-        assert (
-            response.status_code == 500
-        ), "Expected status code 500 for internal server error."
+        assert response.status_code == 500, (
+            "Expected status code 500 for internal server error."
+        )
 
         response_data = response.json()
         expected_message = "An error occurred during user creation."
-        assert (
-            response_data["detail"] == expected_message
-        ), f"Expected error message: {expected_message}"
+        assert response_data["detail"] == expected_message, (
+            f"Expected error message: {expected_message}"
+        )
 
 
 @pytest.mark.asyncio
@@ -147,9 +144,9 @@ async def test_activate_account_success(client, db_session, seed_user_groups):
     }
 
     registration_response = await client.post("/register/", json=registration_payload)
-    assert (
-        registration_response.status_code == 201
-    ), "Expected status code 201 for successful registration."
+    assert registration_response.status_code == 201, (
+        "Expected status code 201 for successful registration."
+    )
 
     stmt = (
         select(UserModel)
@@ -171,9 +168,9 @@ async def test_activate_account_success(client, db_session, seed_user_groups):
     }
 
     activation_response = await client.post("/activate/", json=activation_payload)
-    assert (
-        activation_response.status_code == 200
-    ), "Expected status code 200 for successful activation."
+    assert activation_response.status_code == 200, (
+        "Expected status code 200 for successful activation."
+    )
     assert (
         activation_response.json()["message"] == "User account activated successfully."
     )
@@ -191,9 +188,9 @@ async def test_activate_account_success(client, db_session, seed_user_groups):
     stmt = select(ActivationTokenModel).where(ActivationTokenModel.user_id == user.id)
     result = await db_session.execute(stmt)
     token = result.scalars().first()
-    assert (
-        token is None
-    ), "Activation token should be deleted after successful activation."
+    assert token is None, (
+        "Activation token should be deleted after successful activation."
+    )
 
 
 @pytest.mark.asyncio
@@ -214,9 +211,9 @@ async def test_activate_user_with_expired_token(client, db_session, seed_user_gr
         "password": "StrongPassword123!",
     }
     registration_response = await client.post("/register/", json=registration_payload)
-    assert (
-        registration_response.status_code == 201
-    ), "Expected status code 201 for successful registration."
+    assert registration_response.status_code == 201, (
+        "Expected status code 201 for successful registration."
+    )
 
     stmt = select(UserModel).where(UserModel.email == registration_payload["email"])
     result = await db_session.execute(stmt)
@@ -231,7 +228,7 @@ async def test_activate_user_with_expired_token(client, db_session, seed_user_gr
     activation_token = result_token.scalars().first()
     assert activation_token is not None, "Activation token should exist for the user."
 
-    activation_token.expires_at = datetime.now(timezone.utc) - timedelta(days=2)
+    activation_token.expires_at = datetime.now(UTC) - timedelta(days=2)
     await db_session.commit()
 
     activation_payload = {
@@ -240,9 +237,9 @@ async def test_activate_user_with_expired_token(client, db_session, seed_user_gr
     }
     activation_response = await client.post("/activate/", json=activation_payload)
 
-    assert (
-        activation_response.status_code == 400
-    ), "Expected status code 400 for expired token."
+    assert activation_response.status_code == 400, (
+        "Expected status code 400 for expired token."
+    )
     assert (
         activation_response.json()["detail"] == "Invalid or expired activation token."
     ), "Expected error message for expired token."
@@ -267,9 +264,9 @@ async def test_activate_user_with_deleted_token(client, db_session, seed_user_gr
         "password": "StrongPassword123!",
     }
     registration_response = await client.post("/register/", json=registration_payload)
-    assert (
-        registration_response.status_code == 201
-    ), "Expected status code 201 for successful registration."
+    assert registration_response.status_code == 201, (
+        "Expected status code 201 for successful registration."
+    )
 
     stmt = select(UserModel).where(UserModel.email == registration_payload["email"])
     result = await db_session.execute(stmt)
@@ -295,9 +292,9 @@ async def test_activate_user_with_deleted_token(client, db_session, seed_user_gr
 
     activation_payload = {"email": registration_payload["email"], "token": token_value}
     activation_response = await client.post("/activate/", json=activation_payload)
-    assert (
-        activation_response.status_code == 400
-    ), "Expected status code 400 for deleted token."
+    assert activation_response.status_code == 400, (
+        "Expected status code 400 for deleted token."
+    )
     assert (
         activation_response.json()["detail"] == "Invalid or expired activation token."
     ), "Expected error message for deleted token."
@@ -321,9 +318,9 @@ async def test_activate_already_active_user(client, db_session, seed_user_groups
     }
 
     registration_response = await client.post("/register/", json=registration_payload)
-    assert (
-        registration_response.status_code == 201
-    ), "Expected status code 201 for successful registration."
+    assert registration_response.status_code == 201, (
+        "Expected status code 201 for successful registration."
+    )
 
     stmt = select(UserModel).where(UserModel.email == registration_payload["email"])
     result = await db_session.execute(stmt)
@@ -345,12 +342,12 @@ async def test_activate_already_active_user(client, db_session, seed_user_groups
         "token": activation_token.token,
     }
     activation_response = await client.post("/activate/", json=activation_payload)
-    assert (
-        activation_response.status_code == 400
-    ), "Expected status code 400 for already active user."
-    assert (
-        activation_response.json()["detail"] == "User account is already active."
-    ), "Expected error message for already active user."
+    assert activation_response.status_code == 400, (
+        "Expected status code 400 for already active user."
+    )
+    assert activation_response.json()["detail"] == "User account is already active.", (
+        "Expected error message for already active user."
+    )
 
 
 @pytest.mark.asyncio
@@ -372,9 +369,9 @@ async def test_logout_user(client, db_session, seed_user_groups):
     }
 
     registration_response = await client.post("/register/", json=registration_payload)
-    assert (
-        registration_response.status_code == 201
-    ), "Expected status code 201 for successful registration."
+    assert registration_response.status_code == 201, (
+        "Expected status code 201 for successful registration."
+    )
 
     stmt = select(UserModel).where(UserModel.email == registration_payload["email"])
     result = await db_session.execute(stmt)
@@ -425,9 +422,9 @@ async def test_logout_user(client, db_session, seed_user_groups):
     result = await db_session.execute(stmt)
     token_after_logout = result.scalars().first()
 
-    assert (
-        token_after_logout.token != old_token
-    ), "After login, a new refresh token should be created."
+    assert token_after_logout.token != old_token, (
+        "After login, a new refresh token should be created."
+    )
 
 
 @pytest.mark.asyncio
@@ -452,9 +449,9 @@ async def test_request_password_reset_token_success(
         "password": "StrongPassword123!",
     }
     registration_response = await client.post("/register/", json=registration_payload)
-    assert (
-        registration_response.status_code == 201
-    ), "Expected status code 201 for successful registration."
+    assert registration_response.status_code == 201, (
+        "Expected status code 201 for successful registration."
+    )
 
     stmt = select(UserModel).where(UserModel.email == registration_payload["email"])
     result = await db_session.execute(stmt)
@@ -466,9 +463,9 @@ async def test_request_password_reset_token_success(
 
     reset_payload = {"email": registration_payload["email"]}
     reset_response = await client.post("/password-reset/request/", json=reset_payload)
-    assert (
-        reset_response.status_code == 200
-    ), "Expected status code 200 for successful token request."
+    assert reset_response.status_code == 200, (
+        "Expected status code 200 for successful token request."
+    )
     assert (
         reset_response.json()["message"]
         == "If you are registered, you will receive an email with instructions."
@@ -479,17 +476,17 @@ async def test_request_password_reset_token_success(
     )
     result_token = await db_session.execute(stmt_token)
     reset_token = result_token.scalars().first()
-    assert (
-        reset_token is not None
-    ), "Password reset token should be created for the user."
+    assert reset_token is not None, (
+        "Password reset token should be created for the user."
+    )
 
     expires_at = reset_token.expires_at
     if expires_at.tzinfo is None:
-        expires_at = expires_at.replace(tzinfo=timezone.utc)
+        expires_at = expires_at.replace(tzinfo=UTC)
 
-    assert expires_at > datetime.now(
-        timezone.utc
-    ), "Password reset token should have a future expiration date."
+    assert expires_at > datetime.now(UTC), (
+        "Password reset token should have a future expiration date."
+    )
 
 
 @pytest.mark.asyncio
@@ -503,9 +500,9 @@ async def test_request_password_reset_token_nonexistent_user(client, db_session)
     reset_payload = {"email": "nonexistent@example.com"}
 
     reset_response = await client.post("/password-reset/request/", json=reset_payload)
-    assert (
-        reset_response.status_code == 200
-    ), "Expected status code 200 for non-existent user request."
+    assert reset_response.status_code == 200, (
+        "Expected status code 200 for non-existent user request."
+    )
     assert (
         reset_response.json()["message"]
         == "If you are registered, you will receive an email with instructions."
@@ -514,9 +511,9 @@ async def test_request_password_reset_token_nonexistent_user(client, db_session)
     stmt = select(func.count(PasswordResetTokenModel.id))
     result = await db_session.execute(stmt)
     reset_token_count = result.scalar_one()
-    assert (
-        reset_token_count == 0
-    ), "No password reset token should be created for non-existent user."
+    assert reset_token_count == 0, (
+        "No password reset token should be created for non-existent user."
+    )
 
 
 @pytest.mark.asyncio
@@ -534,9 +531,9 @@ async def test_request_password_reset_token_for_inactive_user(
         "password": "StrongPassword123!",
     }
     registration_response = await client.post("/register/", json=registration_payload)
-    assert (
-        registration_response.status_code == 201
-    ), "Expected status code 201 for successful registration."
+    assert registration_response.status_code == 201, (
+        "Expected status code 201 for successful registration."
+    )
 
     stmt = select(UserModel).where(UserModel.email == registration_payload["email"])
     result = await db_session.execute(stmt)
@@ -546,9 +543,9 @@ async def test_request_password_reset_token_for_inactive_user(
 
     reset_payload = {"email": registration_payload["email"]}
     reset_response = await client.post("/password-reset/request/", json=reset_payload)
-    assert (
-        reset_response.status_code == 200
-    ), "Expected status code 200 for inactive user password reset request."
+    assert reset_response.status_code == 200, (
+        "Expected status code 200 for inactive user password reset request."
+    )
     assert (
         reset_response.json()["message"]
         == "If you are registered, you will receive an email with instructions."
@@ -557,9 +554,9 @@ async def test_request_password_reset_token_for_inactive_user(
     stmt_tokens = select(func.count(PasswordResetTokenModel.id))
     result_tokens = await db_session.execute(stmt_tokens)
     reset_token_count = result_tokens.scalar_one()
-    assert (
-        reset_token_count == 0
-    ), "No password reset token should be created for an inactive user."
+    assert reset_token_count == 0, (
+        "No password reset token should be created for an inactive user."
+    )
 
 
 @pytest.mark.asyncio
@@ -579,9 +576,9 @@ async def test_reset_password_success(client, db_session, seed_user_groups):
         "password": "OldPassword123!",
     }
     registration_response = await client.post("/register/", json=registration_payload)
-    assert (
-        registration_response.status_code == 201
-    ), "Expected status code 201 for successful registration."
+    assert registration_response.status_code == 201, (
+        "Expected status code 201 for successful registration."
+    )
 
     stmt = select(UserModel).where(UserModel.email == registration_payload["email"])
     result = await db_session.execute(stmt)
@@ -593,18 +590,18 @@ async def test_reset_password_success(client, db_session, seed_user_groups):
     )
     result_token = await db_session.execute(stmt_token)
     activation_token = result_token.scalars().first()
-    assert (
-        activation_token is not None
-    ), "Activation token should be created in the database."
+    assert activation_token is not None, (
+        "Activation token should be created in the database."
+    )
 
     activation_payload = {
         "email": registration_payload["email"],
         "token": activation_token.token,
     }
     activation_response = await client.post("/activate/", json=activation_payload)
-    assert (
-        activation_response.status_code == 200
-    ), "Expected status code 200 for successful activation."
+    assert activation_response.status_code == 200, (
+        "Expected status code 200 for successful activation."
+    )
 
     await db_session.refresh(created_user)
     assert created_user.is_active, "User should be active after successful activation."
@@ -613,18 +610,18 @@ async def test_reset_password_success(client, db_session, seed_user_groups):
     reset_request_response = await client.post(
         "/password-reset/request/", json=reset_request_payload
     )
-    assert (
-        reset_request_response.status_code == 200
-    ), "Expected status code 200 for password reset token request."
+    assert reset_request_response.status_code == 200, (
+        "Expected status code 200 for password reset token request."
+    )
 
     stmt_reset = select(PasswordResetTokenModel).where(
         PasswordResetTokenModel.user_id == created_user.id
     )
     result_reset = await db_session.execute(stmt_reset)
     reset_token_record = result_reset.scalars().first()
-    assert (
-        reset_token_record is not None
-    ), "Password reset token should be created in the database."
+    assert reset_token_record is not None, (
+        "Password reset token should be created in the database."
+    )
 
     new_password = "NewSecurePassword123!"
     reset_payload = {
@@ -633,17 +630,17 @@ async def test_reset_password_success(client, db_session, seed_user_groups):
         "password": new_password,
     }
     reset_response = await client.post("/reset-password/complete/", json=reset_payload)
-    assert (
-        reset_response.status_code == 200
-    ), "Expected status code 200 for successful password reset."
-    assert (
-        reset_response.json()["message"] == "Password reset successfully."
-    ), "Unexpected response message for password reset."
+    assert reset_response.status_code == 200, (
+        "Expected status code 200 for successful password reset."
+    )
+    assert reset_response.json()["message"] == "Password reset successfully.", (
+        "Unexpected response message for password reset."
+    )
 
     await db_session.refresh(created_user)
-    assert created_user.verify_password(
-        new_password
-    ), "Password should be updated successfully in the database."
+    assert created_user.verify_password(new_password), (
+        "Password should be updated successfully in the database."
+    )
 
 
 @pytest.mark.asyncio
@@ -662,9 +659,9 @@ async def test_reset_password_invalid_email(client, db_session):
     response = await client.post("/reset-password/complete/", json=reset_payload)
 
     assert response.status_code == 400, "Expected status code 400 for invalid email."
-    assert (
-        response.json()["detail"] == "Invalid email or token."
-    ), "Unexpected error message."
+    assert response.json()["detail"] == "Invalid email or token.", (
+        "Unexpected error message."
+    )
 
 
 @pytest.mark.asyncio
@@ -703,9 +700,9 @@ async def test_reset_password_invalid_token(client, db_session, seed_user_groups
         "/reset-password/complete/", json=reset_complete_payload
     )
     assert response.status_code == 400, "Expected status code 400 for invalid token."
-    assert (
-        response.json()["detail"] == "Invalid email or token."
-    ), "Unexpected error message."
+    assert response.json()["detail"] == "Invalid email or token.", (
+        "Unexpected error message."
+    )
 
     stmt_token = select(PasswordResetTokenModel).where(
         PasswordResetTokenModel.user_id == user.id
@@ -751,7 +748,7 @@ async def test_reset_password_expired_token(client, db_session, seed_user_groups
     token_record = result_token.scalars().first()
     assert token_record is not None, "Password reset token not created."
 
-    token_record.expires_at = datetime.now(timezone.utc) - timedelta(days=1)
+    token_record.expires_at = datetime.now(UTC) - timedelta(days=1)
     await db_session.commit()
 
     reset_complete_payload = {
@@ -762,12 +759,12 @@ async def test_reset_password_expired_token(client, db_session, seed_user_groups
     reset_response = await client.post(
         "/reset-password/complete/", json=reset_complete_payload
     )
-    assert (
-        reset_response.status_code == 400
-    ), "Expected status code 400 for expired token."
-    assert (
-        reset_response.json()["detail"] == "Invalid email or token."
-    ), "Unexpected error message."
+    assert reset_response.status_code == 400, (
+        "Expected status code 400 for expired token."
+    )
+    assert reset_response.json()["detail"] == "Invalid email or token.", (
+        "Unexpected error message."
+    )
 
     stmt_token_check = select(PasswordResetTokenModel).where(
         PasswordResetTokenModel.user_id == user.id
@@ -811,25 +808,25 @@ async def test_refresh_access_token_success(
         "password": user_payload["password"],
     }
     login_response = await client.post("/login/", json=login_payload)
-    assert (
-        login_response.status_code == 200
-    ), "Expected status code 200 for successful login."
+    assert login_response.status_code == 200, (
+        "Expected status code 200 for successful login."
+    )
     login_data = login_response.json()
     refresh_token = login_data["refresh_token"]
 
     refresh_payload = {"refresh_token": refresh_token}
     refresh_response = await client.post("/refresh/", json=refresh_payload)
-    assert (
-        refresh_response.status_code == 200
-    ), "Expected status code 200 for successful token refresh."
+    assert refresh_response.status_code == 200, (
+        "Expected status code 200 for successful token refresh."
+    )
     refresh_data = refresh_response.json()
     assert "access_token" in refresh_data, "Access token is missing in the response."
     assert refresh_data["access_token"], "Access token is empty."
 
     access_token_data = jwt_manager.decode_access_token(refresh_data["access_token"])
-    assert (
-        access_token_data["user_id"] == user.id
-    ), "Access token does not contain correct user ID."
+    assert access_token_data["user_id"] == user.id, (
+        "Access token does not contain correct user ID."
+    )
 
 
 @pytest.mark.asyncio
@@ -847,12 +844,12 @@ async def test_refresh_access_token_expired_token(client, jwt_manager):
     refresh_payload = {"refresh_token": expired_token}
     refresh_response = await client.post("/refresh/", json=refresh_payload)
 
-    assert (
-        refresh_response.status_code == 400
-    ), "Expected status code 400 for expired token."
-    assert (
-        refresh_response.json()["detail"] == "Token has expired."
-    ), "Unexpected error message."
+    assert refresh_response.status_code == 400, (
+        "Expected status code 400 for expired token."
+    )
+    assert refresh_response.json()["detail"] == "Token has expired.", (
+        "Unexpected error message."
+    )
 
 
 @pytest.mark.asyncio
@@ -867,12 +864,12 @@ async def test_refresh_access_token_token_not_found(client, jwt_manager):
     refresh_payload = {"refresh_token": refresh_token}
     refresh_response = await client.post("/refresh/", json=refresh_payload)
 
-    assert (
-        refresh_response.status_code == 401
-    ), "Expected status code 401 for token not found."
-    assert (
-        refresh_response.json()["detail"] == "Refresh token not found."
-    ), "Unexpected error message."
+    assert refresh_response.status_code == 401, (
+        "Expected status code 401 for token not found."
+    )
+    assert refresh_response.json()["detail"] == "Refresh token not found.", (
+        "Unexpected error message."
+    )
 
 
 @pytest.mark.asyncio
@@ -920,12 +917,12 @@ async def test_refresh_access_token_user_not_found(
     refresh_payload = {"refresh_token": refresh_token}
     refresh_response = await client.post("/refresh/", json=refresh_payload)
 
-    assert (
-        refresh_response.status_code == 404
-    ), "Expected status code 404 for non-existent user."
-    assert (
-        refresh_response.json()["detail"] == "User not found."
-    ), "Unexpected error message."
+    assert refresh_response.status_code == 404, (
+        "Expected status code 404 for non-existent user."
+    )
+    assert refresh_response.json()["detail"] == "User not found.", (
+        "Unexpected error message."
+    )
 
 
 @pytest.mark.asyncio
@@ -946,9 +943,9 @@ async def test_registration_with_duplicate_email(client):
     expected_detail = {
         "detail": f"A user with this email {payload['email']} already exists."
     }
-    assert (
-        response.json() == expected_detail
-    ), f"Expected {expected_detail}, got {response.json()}"
+    assert response.json() == expected_detail, (
+        f"Expected {expected_detail}, got {response.json()}"
+    )
 
 
 @pytest.mark.asyncio
@@ -965,13 +962,13 @@ async def test_registration_for_not_found_default_group(client, db_session):
     payload = {"email": "testuser@example.com", "password": "StrongPassword123!"}
 
     response = await client.post("/register/", json=payload)
-    assert (
-        response.status_code == 404
-    ), f"Expected status code 404 for non-existent user."
+    assert response.status_code == 404, (
+        "Expected status code 404 for non-existent user."
+    )
     expected_detail = {"detail": "Default user group not found."}
-    assert (
-        response.json() == expected_detail
-    ), f"Expected {expected_detail}, got {response.json()}"
+    assert response.json() == expected_detail, (
+        f"Expected {expected_detail}, got {response.json()}"
+    )
 
 
 @pytest.mark.asyncio
@@ -985,14 +982,14 @@ async def test_exceptions_login(client, db_session):
     assert response.status_code == 201, "User registration failed."
 
     login_response = await client.post("/login/", json=payload)
-    assert (
-        login_response.status_code == 403
-    ), f"Expected status code 403 for non-existent user."
+    assert login_response.status_code == 403, (
+        "Expected status code 403 for non-existent user."
+    )
 
     expected_detail = {"detail": "User account is not activated."}
-    assert (
-        login_response.json() == expected_detail
-    ), f"Expected {expected_detail}, got {login_response.json()}"
+    assert login_response.json() == expected_detail, (
+        f"Expected {expected_detail}, got {login_response.json()}"
+    )
 
     stmt = select(UserModel).filter(UserModel.email == payload["email"])
     result = await db_session.execute(stmt)
@@ -1006,14 +1003,14 @@ async def test_exceptions_login(client, db_session):
     }
 
     login_response = await client.post("/login/", json=payload_incorrect_password)
-    assert (
-        login_response.status_code == 401
-    ), f"Expected status code 401 for incorrect password."
+    assert login_response.status_code == 401, (
+        "Expected status code 401 for incorrect password."
+    )
 
     expected_detail = {"detail": "Invalid email or password."}
-    assert (
-        login_response.json() == expected_detail
-    ), f"Expected {expected_detail}, got {login_response.json()}"
+    assert login_response.json() == expected_detail, (
+        f"Expected {expected_detail}, got {login_response.json()}"
+    )
 
 
 @pytest.mark.asyncio
@@ -1031,7 +1028,10 @@ async def test_change_password_using_old_password(client, db_session):
     assert response.status_code == 200, "Expected status code 200 OK."
 
     await db_session.refresh(user)
-    assert user.verify_password(payload["new_password"]), "The new password does not match the one in the database."
+    assert user.verify_password(payload["new_password"]), (
+        "The new password does not match the one in the database."
+    )
+
 
 @pytest.mark.asyncio
 async def test_change_password_using_old_password_error(client, db_session):
@@ -1048,4 +1048,6 @@ async def test_change_password_using_old_password_error(client, db_session):
     assert response.status_code == 400, "Expected status code 400"
 
     await db_session.refresh(user)
-    assert user.verify_password("StrongPassword123!"), "The password was changed, even though an incorrect old password was provided."
+    assert user.verify_password("StrongPassword123!"), (
+        "The password was changed, even though an incorrect old password was provided."
+    )

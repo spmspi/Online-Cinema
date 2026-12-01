@@ -1,4 +1,3 @@
-from typing import List, Optional
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, field_validator
@@ -15,9 +14,9 @@ class MovieListItemSchema(BaseModel):
 
 
 class MovieListResponseSchema(BaseModel):
-    movies: List[MovieListItemSchema]
-    prev_page: Optional[str]
-    next_page: Optional[str]
+    movies: list[MovieListItemSchema]
+    prev_page: str | None
+    next_page: str | None
     total_pages: int
     total_items: int
 
@@ -63,35 +62,35 @@ class MovieCreateRequestSchema(BaseModel):
     description: str
     price: float
     certification: str
-    genres: List[str]
-    stars: List[str]
-    directors: List[str]
+    genres: list[str]
+    stars: list[str]
+    directors: list[str]
     model_config = ConfigDict(from_attributes=True)
 
 
 class MovieDetailResponseSchema(MovieCreateRequestSchema):
     id: int
     uuid_movie: UUID
-    likes_count: Optional[int] = 0
-    dislikes_count: Optional[int] = 0
+    likes_count: int | None = 0
+    dislikes_count: int | None = 0
     certification: CertificationSchema
-    genres: List[GenresSchema]
-    stars: List[StarsSchema]
-    directors: List[DirectorsSchema]
+    genres: list[GenresSchema]
+    stars: list[StarsSchema]
+    directors: list[DirectorsSchema]
 
     model_config = ConfigDict(from_attributes=True)
 
 
 class MovieUpdateSchema(BaseModel):
-    name: Optional[str] = None
-    year: Optional[int] = None
-    time: Optional[int] = None
-    imdb: Optional[float] = None
-    votes: Optional[int] = None
-    meta_score: Optional[float] = None
-    gross: Optional[float] = None
-    description: Optional[str] = None
-    price: Optional[float] = None
+    name: str | None = None
+    year: int | None = None
+    time: int | None = None
+    imdb: float | None = None
+    votes: int | None = None
+    meta_score: float | None = None
+    gross: float | None = None
+    description: str | None = None
+    price: float | None = None
 
 
 class MovieRatingResponseSchema(BaseModel):
@@ -123,9 +122,9 @@ class MovieLikeResponseSchema(BaseModel):
 
 
 class GetFavoriteMoviesSchema(BaseModel):
-    movies: List[MovieListItemSchema]
-    prev_page: Optional[str]
-    next_page: Optional[str]
+    movies: list[MovieListItemSchema]
+    prev_page: str | None
+    next_page: str | None
     total_pages: int
     total_items: int
 

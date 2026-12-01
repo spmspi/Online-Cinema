@@ -1,13 +1,12 @@
 from decimal import Decimal
+
 import pytest
 from sqlalchemy import select
 from sqlalchemy.orm import selectinload
 
-from src.database.models.order import OrdersModel
-from src.database.models.order import StatusOrderEnum
-from src.database import MovieModel, UserModel
-from src.database.models.cart import CartModel, CartItemModel
-from src.database import UserGroupEnum
+from src.database import MovieModel, UserGroupEnum, UserModel
+from src.database.models.cart import CartItemModel, CartModel
+from src.database.models.order import OrdersModel, StatusOrderEnum
 from src.tests.service_tests import AuthTestHelper
 
 
@@ -37,21 +36,21 @@ async def test_create_order(client, db_session, seed_database, seed_cart_movies)
         total_price += movie.price
 
     response = await client.get("/cart/", headers=headers)
-    assert (
-        response.status_code == 200
-    ), "Expected status code 200, but got a different value"
+    assert response.status_code == 200, (
+        "Expected status code 200, but got a different value"
+    )
 
     response_data = response.json()
 
-    assert (
-        len(response_data["movies"]) == 5
-    ), "Expected 5 movies in the response, but got a different count"
+    assert len(response_data["movies"]) == 5, (
+        "Expected 5 movies in the response, but got a different count"
+    )
 
     response = await client.post("/order/", headers=headers)
 
-    assert (
-        response.status_code == 201
-    ), "Expected status code 201, but got a different value"
+    assert response.status_code == 201, (
+        "Expected status code 201, but got a different value"
+    )
 
     user = await auth.get_user()
     stmt_cart = (
@@ -67,9 +66,9 @@ async def test_create_order(client, db_session, seed_database, seed_cart_movies)
     result_cart = await db_session.execute(stmt_cart)
     user_cart = result_cart.scalars().one()
 
-    assert (
-        len(user_cart.cart.cart_items) == 0
-    ), "After an order is created, the cart should be cleared."
+    assert len(user_cart.cart.cart_items) == 0, (
+        "After an order is created, the cart should be cleared."
+    )
 
     response_data = response.json()
 
@@ -97,21 +96,21 @@ async def test_get_order(client, db_session, seed_database, seed_cart_movies):
         total_price += movie.price
 
     response = await client.get("/cart/", headers=headers)
-    assert (
-        response.status_code == 200
-    ), "Expected status code 200, but got a different value"
+    assert response.status_code == 200, (
+        "Expected status code 200, but got a different value"
+    )
 
     response_data = response.json()
 
-    assert (
-        len(response_data["movies"]) == 5
-    ), "Expected 5 movies in the response, but got a different count"
+    assert len(response_data["movies"]) == 5, (
+        "Expected 5 movies in the response, but got a different count"
+    )
 
     response = await client.post("/order/", headers=headers)
 
-    assert (
-        response.status_code == 201
-    ), "Expected status code 201, but got a different value"
+    assert response.status_code == 201, (
+        "Expected status code 201, but got a different value"
+    )
 
     response_data = response.json()
 
@@ -122,9 +121,9 @@ async def test_get_order(client, db_session, seed_database, seed_cart_movies):
     assert Decimal(response_data["total_amount"]) == total_price
 
     response = await client.get("/order/", headers=headers)
-    assert (
-        response.status_code == 200
-    ), "Expected status code 200, but got a different value"
+    assert response.status_code == 200, (
+        "Expected status code 200, but got a different value"
+    )
 
     response_data = response.json()
 
@@ -144,25 +143,25 @@ async def test_create_the_same_order(
     await seed_cart_movies(headers=headers, count=5)
 
     response = await client.get("/cart/", headers=headers)
-    assert (
-        response.status_code == 200
-    ), "Expected status code 200, but got a different value"
+    assert response.status_code == 200, (
+        "Expected status code 200, but got a different value"
+    )
 
     response = await client.post("/order/", headers=headers)
-    assert (
-        response.status_code == 201
-    ), "Expected status code 201, but got a different value"
+    assert response.status_code == 201, (
+        "Expected status code 201, but got a different value"
+    )
 
     await seed_cart_movies(headers=headers, count=5)
     response = await client.post("/order/", headers=headers)
-    assert (
-        response.status_code == 404
-    ), "Expected status code 404, but got a different value"
+    assert response.status_code == 404, (
+        "Expected status code 404, but got a different value"
+    )
 
     expected_detail = {"detail": "You have unpaid orders."}
-    assert (
-        response.json() == expected_detail
-    ), f"Expected {expected_detail}, got {response.json()}"
+    assert response.json() == expected_detail, (
+        f"Expected {expected_detail}, got {response.json()}"
+    )
 
 
 @pytest.mark.asyncio
@@ -175,9 +174,9 @@ async def test_cart_for_paid_movie(client, db_session, seed_database, seed_cart_
     await seed_cart_movies(headers=headers, count=5)
 
     response = await client.post("/order/", headers=headers)
-    assert (
-        response.status_code == 201
-    ), "Expected status code 201, but got a different value"
+    assert response.status_code == 201, (
+        "Expected status code 201, but got a different value"
+    )
 
     stmt = select(OrdersModel)
     result = await db_session.execute(stmt)
@@ -188,14 +187,14 @@ async def test_cart_for_paid_movie(client, db_session, seed_database, seed_cart_
     movie_id = 1
 
     response = await client.post(f"/cart/{movie_id}/", headers=headers)
-    assert (
-        response.status_code == 409
-    ), "Expected status code 409, but got a different value"
+    assert response.status_code == 409, (
+        "Expected status code 409, but got a different value"
+    )
 
     expected_detail = {"detail": "This film has already been purchased."}
-    assert (
-        response.json() == expected_detail
-    ), f"Expected {expected_detail}, got {response.json()}"
+    assert response.json() == expected_detail, (
+        f"Expected {expected_detail}, got {response.json()}"
+    )
 
 
 @pytest.mark.asyncio
@@ -217,9 +216,9 @@ async def test_update_price_for_movie_and_create_order(
         old_price += movie.price
 
     response = await client.get("/cart/", headers=headers)
-    assert (
-        response.status_code == 200
-    ), "Expected status code 200, but got a different value"
+    assert response.status_code == 200, (
+        "Expected status code 200, but got a different value"
+    )
 
     stmt = select(MovieModel).where(MovieModel.id == 1)
     result = await db_session.execute(stmt)
@@ -237,9 +236,9 @@ async def test_update_price_for_movie_and_create_order(
         new_price += movie.price
 
     response = await client.post("/order/", headers=headers)
-    assert (
-        response.status_code == 201
-    ), "Expected status code 201, but got a different value"
+    assert response.status_code == 201, (
+        "Expected status code 201, but got a different value"
+    )
     response_data = response.json()
     assert response_data["id"] is not None
     assert response_data["user_id"] is not None
@@ -259,20 +258,20 @@ async def test_cancel_order(client, db_session, seed_database, seed_cart_movies)
     await seed_cart_movies(headers=headers, count=5)
 
     response = await client.post("/order/", headers=headers)
-    assert (
-        response.status_code == 201
-    ), "Expected status code 201, but got a different value"
+    assert response.status_code == 201, (
+        "Expected status code 201, but got a different value"
+    )
 
     order_id = 1
 
     response = await client.patch(f"/order/{order_id}/cancel/", headers=headers)
-    assert (
-        response.status_code == 200
-    ), "Expected status code 200, but got a different value"
+    assert response.status_code == 200, (
+        "Expected status code 200, but got a different value"
+    )
     expected_detail = {"message": "order canceled"}
-    assert (
-        response.json() == expected_detail
-    ), f"Expected {expected_detail}, got {response.json()}"
+    assert response.json() == expected_detail, (
+        f"Expected {expected_detail}, got {response.json()}"
+    )
     stmt = select(OrdersModel).where(OrdersModel.id == order_id)
     res = await db_session.execute(stmt)
     order = res.scalar_one_or_none()
@@ -292,14 +291,14 @@ async def test_cancel_order_not_found(
     order_id = 1
 
     response = await client.patch(f"/order/{order_id}/cancel/", headers=headers)
-    assert (
-        response.status_code == 404
-    ), "Expected status code 404, but got a different value"
+    assert response.status_code == 404, (
+        "Expected status code 404, but got a different value"
+    )
 
     expected_detail = {"detail": "Order not found."}
-    assert (
-        response.json() == expected_detail
-    ), f"Expected {expected_detail}, got {response.json()}"
+    assert response.json() == expected_detail, (
+        f"Expected {expected_detail}, got {response.json()}"
+    )
 
 
 @pytest.mark.asyncio
@@ -315,13 +314,13 @@ async def test_detail_order_not_found(
     order_id = 1
 
     response = await client.get(f"/order/{order_id}/", headers=headers)
-    assert (
-        response.status_code == 404
-    ), "Expected status code 404, but got a different value"
+    assert response.status_code == 404, (
+        "Expected status code 404, but got a different value"
+    )
     expected_detail = {"detail": "Order not found."}
-    assert (
-        response.json() == expected_detail
-    ), f"Expected {expected_detail}, got {response.json()}"
+    assert response.json() == expected_detail, (
+        f"Expected {expected_detail}, got {response.json()}"
+    )
 
 
 @pytest.mark.asyncio
@@ -334,24 +333,24 @@ async def test_detail_order(client, db_session, seed_database, seed_cart_movies)
     await seed_cart_movies(headers=headers, count=5)
 
     response = await client.post("/order/", headers=headers)
-    assert (
-        response.status_code == 201
-    ), "Expected status code 201, but got a different value"
+    assert response.status_code == 201, (
+        "Expected status code 201, but got a different value"
+    )
 
     order_id = 1
     response = await client.get(f"/order/{order_id}/", headers=headers)
-    assert (
-        response.status_code == 200
-    ), "Expected status code 200, but got a different value"
+    assert response.status_code == 200, (
+        "Expected status code 200, but got a different value"
+    )
 
     response_data = response.json()
 
     assert response_data["id"] is not None
     assert response_data["user_id"] is not None
     assert response_data["created_at"] is not None
-    assert (
-        len(response_data["movies"]) == 5
-    ), f"was added to the order 5 movies, but got {len(response_data['movies'])}"
+    assert len(response_data["movies"]) == 5, (
+        f"was added to the order 5 movies, but got {len(response_data['movies'])}"
+    )
 
 
 @pytest.mark.asyncio
@@ -364,34 +363,34 @@ async def test_get_my_orders(client, db_session, seed_database, seed_cart_movies
     await seed_cart_movies(headers=headers, count=5)
 
     response = await client.post("/order/", headers=headers)
-    assert (
-        response.status_code == 201
-    ), "Expected status code 201, but got a different value"
+    assert response.status_code == 201, (
+        "Expected status code 201, but got a different value"
+    )
 
     order_id = 1
     response = await client.patch(f"/order/{order_id}/cancel/", headers=headers)
-    assert (
-        response.status_code == 200
-    ), "Expected status code 200, but got a different value"
+    assert response.status_code == 200, (
+        "Expected status code 200, but got a different value"
+    )
 
     await seed_cart_movies(headers=headers, count=5)
 
     response = await client.post("/order/", headers=headers)
-    assert (
-        response.status_code == 201
-    ), "Expected status code 201, but got a different value"
+    assert response.status_code == 201, (
+        "Expected status code 201, but got a different value"
+    )
 
     response = await client.get("/order/", headers=headers)
-    assert (
-        response.status_code == 200
-    ), "Expected status code 200, but got a different value"
+    assert response.status_code == 200, (
+        "Expected status code 200, but got a different value"
+    )
 
     response_data = response.json()
 
     assert response_data["user_id"] == 1
-    assert (
-        len(response_data["orders"]) == 2
-    ), f"2 orders were created, but via a GET request but got {len(response_data['orders'])}"
+    assert len(response_data["orders"]) == 2, (
+        f"2 orders were created, but via a GET request but got {len(response_data['orders'])}"
+    )
 
 
 @pytest.mark.asyncio
@@ -405,11 +404,11 @@ async def test_create_order_for_empty_cart(
     headers = await auth.get_auth_headers(group_name=UserGroupEnum.USER)
 
     response = await client.post("/order/", headers=headers)
-    assert (
-        response.status_code == 404
-    ), "Expected status code 404, but got a different value"
+    assert response.status_code == 404, (
+        "Expected status code 404, but got a different value"
+    )
 
     expected_detail = {"detail": "The cart is empty"}
-    assert (
-        response.json() == expected_detail
-    ), f"Expected {expected_detail}, got {response.json()}"
+    assert response.json() == expected_detail, (
+        f"Expected {expected_detail}, got {response.json()}"
+    )

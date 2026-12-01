@@ -1,18 +1,17 @@
-import random
-from decimal import Decimal
-
 import pytest
-from sqlalchemy import select, func
-from sqlalchemy.orm import joinedload, selectinload
+from sqlalchemy import select
+from sqlalchemy.orm import selectinload
 
-from src.database import UserGroupModel, UserGroupEnum, UserModel
-from src.schemas.accounts import UserRoleEnum
-from src.database import MovieModel, DirectorModel
 from src.database import (
-    GenreModel,
-    StarModel,
     CertificationModel,
+    DirectorModel,
+    GenreModel,
+    MovieModel,
+    StarModel,
+    UserGroupEnum,
+    UserModel,
 )
+from src.schemas.accounts import UserRoleEnum
 from src.tests.service_tests import AuthTestHelper
 
 
@@ -42,16 +41,16 @@ async def test_create_movie_and_related_models(client, db_session):
     }
 
     response = await client.post("/admin/movies/", json=movie_data, headers=headers)
-    assert (
-        response.status_code == 201
-    ), f"Expected status code 201, but got {response.status_code}"
+    assert response.status_code == 201, (
+        f"Expected status code 201, but got {response.status_code}"
+    )
 
     response_data = response.json()
     assert response_data["name"] == movie_data["name"], "Movie name does not match."
     assert response_data["year"] == movie_data["year"], "Movie year does not match."
-    assert (
-        response_data["meta_score"] == movie_data["meta_score"]
-    ), "Movie meta_score does not match."
+    assert response_data["meta_score"] == movie_data["meta_score"], (
+        "Movie meta_score does not match."
+    )
     assert response_data["time"] == movie_data["time"], "Movie time does not match."
     assert response_data["imdb"] == movie_data["imdb"], "Movie imdb does not match."
     assert response_data["votes"] == movie_data["votes"], "Movie votes does not match."
@@ -81,9 +80,9 @@ async def test_create_movie_and_related_models(client, db_session):
     )
     result = await db_session.execute(stmt)
     director = result.scalars().first()
-    assert (
-        director is not None
-    ), f"Certification: '{movie_data['certification']}' was not created."
+    assert director is not None, (
+        f"Certification: '{movie_data['certification']}' was not created."
+    )
 
 
 @pytest.mark.asyncio
@@ -91,7 +90,6 @@ async def test_delete_movie_success(client, db_session, seed_database):
     """
     Test the `/movies/{movie_id}/` endpoint for successful movie deletion.
     """
-    user_payload = {"email": "testuser@example.com", "password": "StrongPassword123!"}
 
     auth = AuthTestHelper(client, db_session)
     headers = await auth.get_auth_headers(group_name=UserGroupEnum.ADMIN)
@@ -104,9 +102,9 @@ async def test_delete_movie_success(client, db_session, seed_database):
     movie_id = movie.id
 
     response = await client.delete(f"/admin/movies/{movie_id}/", headers=headers)
-    assert (
-        response.status_code == 204
-    ), f"Expected status code 204, but got {response.status_code}"
+    assert response.status_code == 204, (
+        f"Expected status code 204, but got {response.status_code}"
+    )
 
     stmt_check = select(MovieModel).where(MovieModel.id == movie_id)
     result_check = await db_session.execute(stmt_check)
@@ -125,15 +123,15 @@ async def test_delete_movie_not_found(client, db_session):
     non_existent_id = 99999
 
     response = await client.delete(f"/admin/movies/{non_existent_id}/", headers=headers)
-    assert (
-        response.status_code == 404
-    ), f"Expected status code 404, but got {response.status_code}"
+    assert response.status_code == 404, (
+        f"Expected status code 404, but got {response.status_code}"
+    )
 
     response_data = response.json()
     expected_detail = "Movie with the given ID was not found."
-    assert (
-        response_data["detail"] == expected_detail
-    ), f"Expected detail message: {expected_detail}, but got: {response_data['detail']}"
+    assert response_data["detail"] == expected_detail, (
+        f"Expected detail message: {expected_detail}, but got: {response_data['detail']}"
+    )
 
 
 @pytest.mark.asyncio
@@ -150,9 +148,9 @@ async def test_delete_movie_no_permissions(client, db_session, seed_database):
     movie_id = movie.id
 
     response = await client.delete(f"/admin/movies/{movie_id}/", headers=headers)
-    assert (
-        response.status_code == 404
-    ), f"Expected status code 404, but got {response.status_code}"
+    assert response.status_code == 404, (
+        f"Expected status code 404, but got {response.status_code}"
+    )
 
     stmt_check = select(MovieModel).where(MovieModel.id == movie_id)
     result_check = await db_session.execute(stmt_check)
@@ -182,14 +180,14 @@ async def test_update_movie_success(client, db_session, seed_database):
     response = await client.patch(
         f"/admin/movies/{movie_id}/", json=update_data, headers=headers
     )
-    assert (
-        response.status_code == 200
-    ), f"Expected status code 200, but got {response.status_code}"
+    assert response.status_code == 200, (
+        f"Expected status code 200, but got {response.status_code}"
+    )
 
     response_data = response.json()
-    assert (
-        response_data["detail"] == "Movie updated successfully."
-    ), f"Expected detail message: 'Movie updated successfully.', but got: {response_data['detail']}"
+    assert response_data["detail"] == "Movie updated successfully.", (
+        f"Expected detail message: 'Movie updated successfully.', but got: {response_data['detail']}"
+    )
 
     await db_session.rollback()
 
@@ -223,9 +221,9 @@ async def test_update_movie_not_permissions(client, db_session, seed_database):
     response = await client.patch(
         f"/admin/movies/{movie_id}/", json=update_data, headers=headers
     )
-    assert (
-        response.status_code == 404
-    ), f"Expected status code 404, but got {response.status_code}"
+    assert response.status_code == 404, (
+        f"Expected status code 404, but got {response.status_code}"
+    )
 
     await db_session.rollback()
 
@@ -251,15 +249,15 @@ async def test_update_movie_not_found(client, db_session, seed_database):
     response = await client.patch(
         f"/admin/movies/{non_existent_id}/", json=update_data, headers=headers
     )
-    assert (
-        response.status_code == 404
-    ), f"Expected status code 404, but got {response.status_code}"
+    assert response.status_code == 404, (
+        f"Expected status code 404, but got {response.status_code}"
+    )
 
     response_data = response.json()
     expected_detail = "Movie not found."
-    assert (
-        response_data["detail"] == expected_detail
-    ), f"Expected detail message: {expected_detail}, but got: {response_data['detail']}"
+    assert response_data["detail"] == expected_detail, (
+        f"Expected detail message: {expected_detail}, but got: {response_data['detail']}"
+    )
 
 
 @pytest.mark.asyncio
@@ -284,9 +282,9 @@ async def test_change_group_for_user(client, db_session):
     }
 
     response = await client.post("/admin/group_change/", json=data, headers=headers)
-    assert (
-        response.status_code == 200
-    ), f"Expected status code 200, but got {response.status_code}"
+    assert response.status_code == 200, (
+        f"Expected status code 200, but got {response.status_code}"
+    )
 
     await db_session.refresh(new_user)
 
@@ -324,9 +322,9 @@ async def test_change_group_for_user_not_permissions(client, db_session):
     await db_session.commit()
 
     response = await client.post("/admin/group_change/", json=data, headers=headers)
-    assert (
-        response.status_code == 404
-    ), f"Expected status code 404, but got {response.status_code}"
+    assert response.status_code == 404, (
+        f"Expected status code 404, but got {response.status_code}"
+    )
 
     await db_session.refresh(new_user)
 
@@ -363,9 +361,9 @@ async def test_activate_account_using_admin(client, db_session):
     }
 
     response = await client.post("/admin/activate_account/", json=data, headers=headers)
-    assert (
-        response.status_code == 200
-    ), f"Expected status code 200, but got {response.status_code}"
+    assert response.status_code == 200, (
+        f"Expected status code 200, but got {response.status_code}"
+    )
 
     await db_session.refresh(new_user)
 
@@ -373,7 +371,7 @@ async def test_activate_account_using_admin(client, db_session):
     result_check = await db_session.execute(stmt_check)
     new_user_check = result_check.scalar_one_or_none()
 
-    assert new_user_check.is_active == True, "The user was not activated by an admin."
+    assert new_user_check.is_active, "The user was not activated by an admin."
 
 
 @pytest.mark.asyncio
@@ -396,9 +394,9 @@ async def test_activate_account_using_user_not_permission(client, db_session):
     }
 
     response = await client.post("/admin/activate_account/", json=data, headers=headers)
-    assert (
-        response.status_code == 404
-    ), f"Expected status code 404, but got {response.status_code}"
+    assert response.status_code == 404, (
+        f"Expected status code 404, but got {response.status_code}"
+    )
 
     await db_session.refresh(new_user)
 
@@ -406,7 +404,7 @@ async def test_activate_account_using_user_not_permission(client, db_session):
     result_check = await db_session.execute(stmt_check)
     new_user_check = result_check.scalar_one_or_none()
 
-    assert new_user_check.is_active == False, "The user was activated by an user."
+    assert not new_user_check.is_active, "The user was activated by an user."
 
 
 @pytest.mark.asyncio
@@ -426,28 +424,28 @@ async def test_get_cart_for_user(client, db_session, seed_cart_movies):
     user_id = 2
 
     response = await client.get(f"/admin/cart/{user_id}/", headers=headers)
-    assert (
-        response.status_code == 404
-    ), f"Expected status code 404, but got {response.status_code}"
+    assert response.status_code == 404, (
+        f"Expected status code 404, but got {response.status_code}"
+    )
 
     response_data = response.json()
     expected_detail = "insufficient permissions for these actions"
-    assert (
-        response_data["detail"] == expected_detail
-    ), f"Expected detail message: {expected_detail}, but got: {response_data['detail']}"
+    assert response_data["detail"] == expected_detail, (
+        f"Expected detail message: {expected_detail}, but got: {response_data['detail']}"
+    )
 
     user_id = 5
 
     response = await client.get(f"/admin/cart/{user_id}/", headers=headers)
-    assert (
-        response.status_code == 404
-    ), f"Expected status code 404, but got {response.status_code}"
+    assert response.status_code == 404, (
+        f"Expected status code 404, but got {response.status_code}"
+    )
 
     response_data = response.json()
     expected_detail = "insufficient permissions for these actions"
-    assert (
-        response_data["detail"] == expected_detail
-    ), f"Expected detail message: {expected_detail}, but got: {response_data['detail']}"
+    assert response_data["detail"] == expected_detail, (
+        f"Expected detail message: {expected_detail}, but got: {response_data['detail']}"
+    )
 
 
 @pytest.mark.asyncio
@@ -461,15 +459,15 @@ async def test_get_cart_for_admin(client, db_session, seed_cart_movies):
     user_id = 5
 
     response = await client.get(f"/admin/cart/{user_id}/", headers=headers)
-    assert (
-        response.status_code == 404
-    ), f"Expected status code 404, but got {response.status_code}"
+    assert response.status_code == 404, (
+        f"Expected status code 404, but got {response.status_code}"
+    )
 
     response_data = response.json()
     expected_detail = "Cart or user not found"
-    assert (
-        response_data["detail"] == expected_detail
-    ), f"Expected detail message: {expected_detail}, but got: {response_data['detail']}"
+    assert response_data["detail"] == expected_detail, (
+        f"Expected detail message: {expected_detail}, but got: {response_data['detail']}"
+    )
 
     headers_user_two = await auth.get_auth_headers(
         email="new_test_user@example.com",
@@ -482,9 +480,9 @@ async def test_get_cart_for_admin(client, db_session, seed_cart_movies):
     user_id = 2
 
     response = await client.get(f"/admin/cart/{user_id}/", headers=headers)
-    assert (
-        response.status_code == 200
-    ), f"Expected status code 200, but got {response.status_code}"
+    assert response.status_code == 200, (
+        f"Expected status code 200, but got {response.status_code}"
+    )
 
     response_data = response.json()
     assert response_data["cart_id"] is not None
@@ -508,25 +506,25 @@ async def test_get_order_for_user_admin(client, db_session, seed_cart_movies):
     await seed_cart_movies(headers=headers_user_two, count=5)
 
     response = await client.post("/order/", headers=headers_user_two)
-    assert (
-        response.status_code == 201
-    ), "Expected status code 201, but got a different value"
+    assert response.status_code == 201, (
+        "Expected status code 201, but got a different value"
+    )
 
     response = await client.get("/admin/orders/", headers=headers_user_two)
-    assert (
-        response.status_code == 404
-    ), f"Expected status code 404, but got {response.status_code}"
+    assert response.status_code == 404, (
+        f"Expected status code 404, but got {response.status_code}"
+    )
 
     response_data = response.json()
     expected_detail = "insufficient permissions for these actions"
-    assert (
-        response_data["detail"] == expected_detail
-    ), f"Expected detail message: {expected_detail}, but got: {response_data['detail']}"
+    assert response_data["detail"] == expected_detail, (
+        f"Expected detail message: {expected_detail}, but got: {response_data['detail']}"
+    )
 
     response = await client.get("/admin/orders/", headers=headers)
     response_data = response.json()
 
     assert response_data["total"] == 1
-    assert (
-        len(response_data["orders"]) == 1
-    ), f"2 orders were created, but via a GET request but got {len(response_data['orders'])}"
+    assert len(response_data["orders"]) == 1, (
+        f"2 orders were created, but via a GET request but got {len(response_data['orders'])}"
+    )

@@ -1,6 +1,6 @@
 import logging
-from email.mime.text import MIMEText
 from email.mime.multipart import MIMEMultipart
+from email.mime.text import MIMEText
 
 import aiosmtplib
 from jinja2 import Environment, FileSystemLoader
@@ -10,7 +10,6 @@ from src.notifications.interfaces import EmailSenderInterface
 
 
 class EmailSender(EmailSenderInterface):
-
     def __init__(
         self,
         hostname: str,

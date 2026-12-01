@@ -1,27 +1,22 @@
 import uuid
-from typing import List
-from datetime import datetime, date, timedelta, timezone
 
 from sqlalchemy import (
+    DECIMAL,
+    Boolean,
+    CheckConstraint,
     Column,
+    Float,
+    ForeignKey,
     Integer,
     String,
-    Float,
-    DECIMAL,
-    ForeignKey,
     Table,
-    CheckConstraint,
     UniqueConstraint,
-    Boolean,
-    Text,
-    DateTime,
-    func,
 )
-from sqlalchemy.orm import mapped_column, Mapped, relationship
 from sqlalchemy.dialects import postgresql as psql
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from src.database.models.comments import CommentModel
-from .accounts import UserModel
+
 from .base import Base
 
 MovieGenresModel = Table(
@@ -136,7 +131,7 @@ class MovieModel(Base):
     price: Mapped[float] = mapped_column(DECIMAL(10, 2))
     likes_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     dislikes_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
-    comments: Mapped[List["CommentModel"]] = relationship(
+    comments: Mapped[list["CommentModel"]] = relationship(
         "CommentModel", back_populates="movie"
     )
     certification_id: Mapped[int] = mapped_column(

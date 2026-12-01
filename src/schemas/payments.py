@@ -1,9 +1,6 @@
 from datetime import datetime
-from typing import List
 
-from pydantic import BaseModel, ConfigDict, field_validator, field_serializer
-
-from src.database.models.accounts import UserModel
+from pydantic import BaseModel, ConfigDict, field_serializer
 
 
 class PaymentsSchema(BaseModel):
@@ -22,4 +19,4 @@ class PaymentsSchema(BaseModel):
 
 
 class PaymentListsSchema(BaseModel):
-    payments: List[PaymentsSchema]
+    payments: list[PaymentsSchema]

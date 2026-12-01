@@ -3,13 +3,12 @@ from typing import Any
 
 import pytest
 from httpx import AsyncClient
-from httpx_ws import WebSocketDisconnect
-from starlette import status
+from httpx_ws import AsyncWebSocketSession, WebSocketDisconnect, aconnect_ws
 from httpx_ws.transport import ASGIWebSocketTransport
-from httpx_ws import aconnect_ws, AsyncWebSocketSession
+from pymongo.asynchronous.database import AsyncDatabase
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
-from pymongo.asynchronous.database import AsyncDatabase
+from starlette import status
 
 from src.database import ActivationTokenModel
 from src.main import app
@@ -54,9 +53,9 @@ async def _register_activate_and_login(
     stmt = select(ActivationTokenModel).where(ActivationTokenModel.user_id == user_id)
     result = await e2e_db_session.execute(stmt)
     activation_token = result.scalars().first()
-    assert (
-        activation_token is not None
-    ), "Activation token was not created for the new user"
+    assert activation_token is not None, (
+        "Activation token was not created for the new user"
+    )
 
     activate_resp = await e2e_client.post(
         "/activate/",
@@ -111,40 +110,40 @@ async def test_two_users_connect_and_receive_connect_and_disconnect_events(
             await ws1.send_json({"token": token1})
 
             snapshot1 = await _receive_json(ws1)
-            assert (
-                snapshot1["event"] == "online_users"
-            ), f"Expected 'online_users' event, got {snapshot1['event']}"
-            assert user1_id in [
-                user["user_id"] for user in snapshot1["users"]
-            ], "User1 should be present in the initial online users snapshot"
+            assert snapshot1["event"] == "online_users", (
+                f"Expected 'online_users' event, got {snapshot1['event']}"
+            )
+            assert user1_id in [user["user_id"] for user in snapshot1["users"]], (
+                "User1 should be present in the initial online users snapshot"
+            )
 
             async with aconnect_ws(WS_PATH, client) as ws2:
                 await ws2.send_json({"token": token2})
 
                 user1_connected_event = await _receive_json(ws1)
-                assert (
-                    user1_connected_event["event"] == "user_connected"
-                ), f"Expected 'user_connected' event, got {user1_connected_event['event']}"
-                assert (
-                    user1_connected_event["user"]["user_id"] == user2_id
-                ), "User1 should be notified that user2 connected"
+                assert user1_connected_event["event"] == "user_connected", (
+                    f"Expected 'user_connected' event, got {user1_connected_event['event']}"
+                )
+                assert user1_connected_event["user"]["user_id"] == user2_id, (
+                    "User1 should be notified that user2 connected"
+                )
 
                 snapshot2 = await _receive_json(ws2)
-                assert (
-                    snapshot2["event"] == "online_users"
-                ), f"Expected 'online_users' event, got {snapshot2['event']}"
+                assert snapshot2["event"] == "online_users", (
+                    f"Expected 'online_users' event, got {snapshot2['event']}"
+                )
                 assert {user["user_id"] for user in snapshot2["users"]} == {
                     user1_id,
                     user2_id,
                 }, "User2's snapshot should contain both online users"
 
             user1_disconnected_event = await _receive_json(ws1)
-            assert (
-                user1_disconnected_event["event"] == "user_disconnected"
-            ), f"Expected 'user_disconnected' event, got {user1_disconnected_event['event']}"
-            assert (
-                user1_disconnected_event["user_id"] == user2_id
-            ), "User1 should be notified that user2 disconnected"
+            assert user1_disconnected_event["event"] == "user_disconnected", (
+                f"Expected 'user_disconnected' event, got {user1_disconnected_event['event']}"
+            )
+            assert user1_disconnected_event["user_id"] == user2_id, (
+                "User1 should be notified that user2 disconnected"
+            )
 
 
 @pytest.mark.e2e

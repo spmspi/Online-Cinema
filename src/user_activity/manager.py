@@ -1,5 +1,4 @@
 from fastapi import WebSocket
-from typing import Dict, List
 
 from src.schemas.user_activity import UserActivitySchema
 from src.user_activity.interfaces import UserActivityWebSocketManagerInterface
@@ -10,7 +9,7 @@ class UserActivityWebSocketManager(UserActivityWebSocketManagerInterface):
 
     def __init__(self) -> None:
         """Initialize an empty mapping of user IDs to their active WebSocket connections."""
-        self.active_connections: Dict[int, List[WebSocket]] = {}
+        self.active_connections: dict[int, list[WebSocket]] = {}
 
     async def connect(
         self, websocket: WebSocket, user_data: UserActivitySchema
