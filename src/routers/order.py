@@ -1,21 +1,19 @@
-from fastapi import APIRouter, HTTPException, Depends
+from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
-
 from starlette import status
 
-from src.schemas.movies import MovieListSchema
-from src.dependencies.order import clear_cart_db, get_order_by_id, check_unpaid_order
-from src.schemas.order import OrderSchema, OrderListSchema, OrderDetailSchema
-from src.dependencies.cart import get_cart_in_current_user
-from src.database.models.cart import CartModel
-from src.database.models.order import OrdersModel, StatusOrderEnum, OrderItemModel
-from src.schemas.accounts import MessageResponseSchema
-from src.database.models.accounts import UserModel
-from src.dependencies.user import get_current_user
-
 from src.database import get_db
+from src.database.models.accounts import UserModel
+from src.database.models.cart import CartModel
+from src.database.models.order import OrderItemModel, OrdersModel, StatusOrderEnum
+from src.dependencies.cart import get_cart_in_current_user
+from src.dependencies.order import check_unpaid_order, clear_cart_db, get_order_by_id
+from src.dependencies.user import get_current_user
+from src.schemas.accounts import MessageResponseSchema
+from src.schemas.movies import MovieListSchema
+from src.schemas.order import OrderDetailSchema, OrderListSchema, OrderSchema
 
 router = APIRouter(tags=["order"])
 

@@ -1,11 +1,11 @@
-from datetime import datetime, date, timedelta, timezone
+from datetime import datetime
 
-from sqlalchemy import Integer, ForeignKey, UniqueConstraint, DateTime, func
+from sqlalchemy import DateTime, ForeignKey, Integer, UniqueConstraint, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from src.database.models.movies import MovieModel
 from src.database.models.accounts import UserModel
 from src.database.models.base import Base
+from src.database.models.movies import MovieModel
 
 
 class CartModel(Base):

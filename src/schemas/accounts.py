@@ -1,11 +1,11 @@
+from enum import StrEnum
+
 from pydantic import BaseModel, EmailStr, field_validator
 
 from src.validation import accounts as accounts_validators
 
-from enum import Enum
 
-
-class UserRoleEnum(str, Enum):
+class UserRoleEnum(StrEnum):
     ADMIN = "admin"
     USER = "user"
     MODERATOR = "moderator"

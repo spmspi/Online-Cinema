@@ -1,14 +1,11 @@
-from typing import Optional
-
 from fastapi import Depends, HTTPException, Query
-
-from sqlalchemy import select, func, or_
+from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.dependencies.user import get_current_user
-from src.database.models.accounts import UserModel
-from src.database.models.movies import MovieModel, StarModel, DirectorModel
 from src.database import get_db
+from src.database.models.accounts import UserModel
+from src.database.models.movies import DirectorModel, MovieModel, StarModel
+from src.dependencies.user import get_current_user
 
 
 async def get_movie_or_404(
@@ -50,7 +47,7 @@ class Pagination:
 
 
 async def search_movies(
-    search: Optional[str] = Query(
+    search: str | None = Query(
         None, description="Search by title, description, actor, or director"
     ),
     db: AsyncSession = Depends(get_db),
@@ -69,7 +66,7 @@ async def search_movies(
 
 
 async def search_favorite_movie(
-    search: Optional[str] = Query(
+    search: str | None = Query(
         None, description="Search by title, description, actor, or director"
     ),
     db: AsyncSession = Depends(get_db),
@@ -92,7 +89,7 @@ async def search_favorite_movie(
 
 
 def build_page_url(
-    base_page: str, target_page: int, limit: int, search: Optional[str] = None
+    base_page: str, target_page: int, limit: int, search: str | None = None
 ) -> str:
     url = f"/{base_page}/?page={target_page}&limit={limit}"
     if search:
@@ -122,7 +119,7 @@ async def logic_like(
     name_relation,
 ):
     stmt = select(like_model).filter(
-        getattr(like_model, "user_id") == user.id,
+        like_model.user_id == user.id,
         getattr(like_model, name_relation) == model_in_db.id,
     )
     result = await db.execute(stmt)

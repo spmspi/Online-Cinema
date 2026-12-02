@@ -1,5 +1,6 @@
 import secrets
-from fastapi import Request, HTTPException, status
+
+from fastapi import HTTPException, Request, status
 
 
 def generate_secure_token(length: int = 32) -> str:

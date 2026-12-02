@@ -1,12 +1,11 @@
 from abc import ABC, abstractmethod
-from typing import List
 
 from fastapi import WebSocket
 
 from src.schemas.user_activity import (
-    UserBaseDTO,
     UpdateUserActivitySchema,
     UserActivitySchema,
+    UserBaseDTO,
 )
 
 
@@ -24,7 +23,6 @@ class UserActivityRepoInterface(ABC):
         Returns:
             None
         """
-        pass
 
     @abstractmethod
     async def update_user_activity(
@@ -39,17 +37,15 @@ class UserActivityRepoInterface(ABC):
         Returns:
             UserActivitySchema: The updated activity record.
         """
-        pass
 
     @abstractmethod
-    async def get_all_active_users(self) -> List[UserActivitySchema]:
+    async def get_all_active_users(self) -> list[UserActivitySchema]:
         """
         Retrieve all currently online users.
 
         Returns:
             List[UserActivitySchema]: Activity records for all online users.
         """
-        pass
 
 
 class UserActivityWebSocketManagerInterface(ABC):
@@ -69,7 +65,6 @@ class UserActivityWebSocketManagerInterface(ABC):
         Returns:
             None
         """
-        pass
 
     @abstractmethod
     async def disconnect(self, user_id: int, websocket: WebSocket) -> None:
@@ -83,7 +78,6 @@ class UserActivityWebSocketManagerInterface(ABC):
         Returns:
              None
         """
-        pass
 
     @abstractmethod
     async def _broadcast(self, message: dict, exclude: int = None) -> None:
@@ -97,7 +91,6 @@ class UserActivityWebSocketManagerInterface(ABC):
         Returns:
             None
         """
-        pass
 
     @abstractmethod
     async def send_personal_message(self, message: dict, user_id: int) -> None:
@@ -111,11 +104,9 @@ class UserActivityWebSocketManagerInterface(ABC):
         Returns:
             None
         """
-        pass
 
 
 class UserActivityServiceInterface(ABC):
-
     @abstractmethod
     async def process(self, websocket: WebSocket) -> None:
         """
@@ -127,4 +118,3 @@ class UserActivityServiceInterface(ABC):
         Returns:
             None
         """
-        pass

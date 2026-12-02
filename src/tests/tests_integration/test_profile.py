@@ -1,10 +1,10 @@
 from datetime import datetime, timedelta
+from io import BytesIO
 from unittest.mock import patch
 
 import pytest
-from io import BytesIO
 from PIL import Image
-from sqlalchemy import select, func
+from sqlalchemy import func, select
 
 from database import UserModel, UserProfileModel
 from src.exceptions.storage import S3FileUploadError
@@ -62,14 +62,14 @@ async def test_create_user_profile_with_fake_s3(
     assert profile_data["first_name"] == "john", "First name does not match."
     assert profile_data["last_name"] == "doe", "Last name does not match."
     assert profile_data["gender"] == "man", "Gender does not match."
-    assert (
-        profile_data["date_of_birth"] == "1990-01-01"
-    ), "Date of birth does not match."
+    assert profile_data["date_of_birth"] == "1990-01-01", (
+        "Date of birth does not match."
+    )
     assert "avatar" in profile_data, "Avatar URL is missing!"
 
-    assert (
-        avatar_key in s3_storage_fake.storage
-    ), "Avatar file was not uploaded to Fake S3 Storage!"
+    assert avatar_key in s3_storage_fake.storage, (
+        "Avatar file was not uploaded to Fake S3 Storage!"
+    )
     expected_url = f"http://fake-s3.local/{avatar_key}"
     actual_url = await s3_storage_fake.get_file_url(avatar_key)
     assert actual_url == expected_url, "Avatar URL does not match expected URL."
@@ -82,9 +82,9 @@ async def test_create_user_profile_with_fake_s3(
     assert profile_in_db.first_name == "john", "First name is incorrect!"
     assert profile_in_db.last_name == "doe", "Last name is incorrect!"
     assert profile_in_db.gender == "man", "Gender is incorrect!"
-    assert (
-        str(profile_in_db.date_of_birth) == "1990-01-01"
-    ), "Date of birth is incorrect!"
+    assert str(profile_in_db.date_of_birth) == "1990-01-01", (
+        "Date of birth is incorrect!"
+    )
     assert profile_in_db.info == "This is a test profile.", "Profile info is incorrect!"
     assert profile_in_db.avatar == avatar_key, "Avatar key in database does not match!"
 
@@ -118,12 +118,12 @@ async def test_create_user_profile_invalid_auth(
     """
     profile_url = "/profiles/users/1/profile/"
     response = await client.post(profile_url, headers=headers)
-    assert (
-        response.status_code == expected_status
-    ), f"Expected {expected_status}, got {response.status_code}"
-    assert (
-        response.json()["detail"] == expected_detail
-    ), f"Unexpected error message: {response.json()['detail']}"
+    assert response.status_code == expected_status, (
+        f"Expected {expected_status}, got {response.status_code}"
+    )
+    assert response.json()["detail"] == expected_detail, (
+        f"Unexpected error message: {response.json()['detail']}"
+    )
 
 
 @pytest.mark.asyncio
@@ -164,9 +164,9 @@ async def test_create_user_profile_expired_token(client, jwt_manager):
     response = await client.post(profile_url, headers=headers, files=files)
 
     assert response.status_code == 401, f"Expected 401, got {response.status_code}"
-    assert (
-        response.json()["detail"] == "Token has expired."
-    ), f"Unexpected error message: {response.json()['detail']}"
+    assert response.json()["detail"] == "Token has expired.", (
+        f"Unexpected error message: {response.json()['detail']}"
+    )
 
 
 @pytest.mark.asyncio
@@ -237,9 +237,9 @@ async def test_admin_creates_user_profile(
     assert profile_data["date_of_birth"] == "1990-01-01"
     assert "avatar" in profile_data, "Avatar URL is missing!"
 
-    assert (
-        avatar_key in s3_storage_fake.storage
-    ), "Avatar file was not uploaded to Fake S3 Storage!"
+    assert avatar_key in s3_storage_fake.storage, (
+        "Avatar file was not uploaded to Fake S3 Storage!"
+    )
     expected_url = f"http://fake-s3.local/{avatar_key}"
     actual_url = await s3_storage_fake.get_file_url(avatar_key)
     assert actual_url == expected_url, "Avatar URL does not match expected URL."
@@ -254,9 +254,9 @@ async def test_admin_creates_user_profile(
     assert profile_in_db.first_name == "john", "First name is incorrect!"
     assert profile_in_db.last_name == "doe", "Last name is incorrect!"
     assert profile_in_db.gender == "man", "Gender is incorrect!"
-    assert (
-        str(profile_in_db.date_of_birth) == "1990-01-01"
-    ), "Date of birth is incorrect!"
+    assert str(profile_in_db.date_of_birth) == "1990-01-01", (
+        "Date of birth is incorrect!"
+    )
     assert profile_in_db.info == "Test profile.", "Profile info is incorrect!"
     assert profile_in_db.avatar == avatar_key, "Avatar key in database does not match!"
 
@@ -373,9 +373,9 @@ async def test_inactive_user_cannot_create_profile(
 
     response = await client.post(profile_url, headers=headers, files=files)
     assert response.status_code == 401, f"Expected 401, got {response.status_code}"
-    assert (
-        response.json()["detail"] == "User not found or not active."
-    ), f"Unexpected error message: {response.json()['detail']}"
+    assert response.json()["detail"] == "User not found or not active.", (
+        f"Unexpected error message: {response.json()['detail']}"
+    )
 
     stmt_profile = select(UserProfileModel).where(UserProfileModel.user_id == user.id)
     result_profile = await db_session.execute(stmt_profile)
@@ -431,9 +431,9 @@ async def test_cannot_create_profile_twice(
 
     response2 = await client.post(profile_url, headers=headers, files=files)
     assert response2.status_code == 400, f"Expected 400, got {response2.status_code}"
-    assert (
-        response2.json()["detail"] == "User already has a profile."
-    ), f"Unexpected error message: {response2.json()['detail']}"
+    assert response2.json()["detail"] == "User already has a profile.", (
+        f"Unexpected error message: {response2.json()['detail']}"
+    )
 
     stmt_count = select(func.count(UserProfileModel.id)).where(
         UserProfileModel.user_id == user.id
@@ -538,9 +538,9 @@ async def test_profile_creation_invalid_name(
     response = await client.post(profile_url, headers=headers, files=files)
 
     assert response.status_code == 422, f"Expected 422, got {response.status_code}"
-    assert expected_error in str(
-        response.json()
-    ), f"Unexpected error message: {response.json()}"
+    assert expected_error in str(response.json()), (
+        f"Unexpected error message: {response.json()}"
+    )
 
 
 @pytest.mark.asyncio
@@ -569,9 +569,9 @@ async def test_profile_creation_invalid_avatar_format(client, jwt_manager):
     response = await client.post(profile_url, headers=headers, files=files)
 
     assert response.status_code == 422, f"Expected 422, got {response.status_code}"
-    assert "Invalid image format" in str(
-        response.json()
-    ), f"Unexpected error message: {response.json()}"
+    assert "Invalid image format" in str(response.json()), (
+        f"Unexpected error message: {response.json()}"
+    )
 
 
 @pytest.mark.asyncio
@@ -604,9 +604,9 @@ async def test_profile_creation_avatar_too_large(db_session, client, jwt_manager
 
     response = await client.post(profile_url, headers=headers, files=files)
     assert response.status_code == 422, f"Expected 422, got {response.status_code}"
-    assert "Image size exceeds 1 MB" in str(
-        response.json()
-    ), f"Unexpected error message: {response.json()}"
+    assert "Image size exceeds 1 MB" in str(response.json()), (
+        f"Unexpected error message: {response.json()}"
+    )
 
 
 @pytest.mark.asyncio
@@ -635,9 +635,9 @@ async def test_profile_creation_invalid_gender(client, jwt_manager):
     response = await client.post(profile_url, headers=headers, files=files)
 
     assert response.status_code == 422, f"Expected 422, got {response.status_code}"
-    assert "Gender must be one of" in str(
-        response.json()
-    ), f"Unexpected error message: {response.json()}"
+    assert "Gender must be one of" in str(response.json()), (
+        f"Unexpected error message: {response.json()}"
+    )
 
 
 @pytest.mark.asyncio
@@ -672,9 +672,9 @@ async def test_profile_creation_invalid_birth_date(
 
     response = await client.post(profile_url, headers=headers, files=files)
     assert response.status_code == 422, f"Expected 422, got {response.status_code}"
-    assert expected_error in str(
-        response.json()
-    ), f"Unexpected error message: {response.json()}"
+    assert expected_error in str(response.json()), (
+        f"Unexpected error message: {response.json()}"
+    )
 
 
 @pytest.mark.asyncio

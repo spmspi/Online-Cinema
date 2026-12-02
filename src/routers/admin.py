@@ -1,45 +1,40 @@
-from typing import Optional
-
-from fastapi import APIRouter, HTTPException, Depends
-
+from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
-from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import selectinload, joinedload
 from sqlalchemy.exc import IntegrityError
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import joinedload, selectinload
 from starlette import status
 
-from src.database.models.payments import PaymentsModel, StatusPaymentsEnum
-from src.schemas.payments import PaymentsSchema, PaymentListsSchema
+from src.database import get_db
+from src.database.models.accounts import UserGroupModel, UserModel
 from src.database.models.cart import CartModel
+from src.database.models.movies import (
+    CertificationModel,
+    DirectorModel,
+    GenreModel,
+    MovieModel,
+    StarModel,
+)
+from src.database.models.order import OrderItemModel, OrdersModel, StatusOrderEnum
+from src.database.models.payments import PaymentsModel, StatusPaymentsEnum
 from src.dependencies.cart import get_cart_admin
-from src.schemas.cart import CartListResponseSchema
-from src.schemas.admin import AdminOrderDetailSchema
-from src.schemas.order import OrderSchema
-from src.database.models.order import OrdersModel
-from src.database.models.accounts import UserModel, UserGroupModel
+from src.dependencies.movies import get_movie_or_404, get_or_create
+from src.dependencies.user import get_admin_user_group
 from src.schemas.accounts import (
-    MessageResponseSchema,
     ActivateAccountRequestSchema,
     ChangeGroupSchema,
+    MessageResponseSchema,
 )
-from src.database.models.order import OrderItemModel, StatusOrderEnum
-from src.dependencies.user import get_admin_user_group
-from src.dependencies.movies import get_movie_or_404, get_or_create
-from src.database import get_db
-from src.database.models.movies import (
-    MovieModel,
-    CertificationModel,
-    GenreModel,
-    StarModel,
-    DirectorModel,
-)
-
+from src.schemas.admin import AdminOrderDetailSchema
+from src.schemas.cart import CartListResponseSchema
 from src.schemas.movies import (
-    MovieDetailResponseSchema,
     MovieCreateRequestSchema,
-    MovieUpdateSchema,
+    MovieDetailResponseSchema,
     MovieListSchema,
+    MovieUpdateSchema,
 )
+from src.schemas.order import OrderSchema
+from src.schemas.payments import PaymentListsSchema, PaymentsSchema
 
 router = APIRouter(
     prefix="/admin", tags=["Admin Panel"], dependencies=[Depends(get_admin_user_group)]
@@ -136,7 +131,6 @@ async def create_movie(
     status_code=status.HTTP_204_NO_CONTENT,
     responses={
         401: {"description": "Unauthorized - Missing or invalid access token."},
-        404: {"description": "insufficient permissions for these actions"},
         404: {
             "description": "Not Found - Movie does not exist.",
             "content": {
@@ -197,7 +191,6 @@ async def delete_movie(
     status_code=status.HTTP_200_OK,
     responses={
         401: {"description": "Unauthorized - Missing or invalid access token."},
-        404: {"description": "insufficient permissions for these actions"},
         404: {"description": "Not Found - Movie does not exist."},
         400: {
             "description": "Bad Request - Invalid input data.",
@@ -260,7 +253,7 @@ async def activate_account(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="User not found",
         )
-    if user.is_active == True:
+    if user.is_active:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="This account is already activated.",
@@ -317,7 +310,7 @@ async def group_change(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="User not found",
         )
-    if user.is_active == False:
+    if not user.is_active:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="This account has not been activated.",
@@ -381,8 +374,8 @@ async def get_cart_for_admin(
     },
 )
 async def get_orders_user(
-    status_order: Optional[StatusOrderEnum] = None,
-    user_id: Optional[int] = None,
+    status_order: StatusOrderEnum | None = None,
+    user_id: int | None = None,
     db: AsyncSession = Depends(get_db),
 ):
     stmt = select(OrdersModel)
@@ -423,7 +416,7 @@ async def get_orders_user(
     },
 )
 async def get_all_payments(
-    status: Optional[StatusPaymentsEnum] = None,
+    status: StatusPaymentsEnum | None = None,
     db: AsyncSession = Depends(get_db),
 ):
     stmt = select(PaymentsModel)

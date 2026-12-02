@@ -16,7 +16,7 @@ RUN python -m pip install --upgrade pip && \
 COPY ./poetry.lock /usr/src/poetry/poetry.lock
 COPY ./pyproject.toml /usr/src/poetry/pyproject.toml
 
-# Copy pytest config file
+# Copy pytest configs file
 COPY ./pytest.ini /usr/src/pytest.ini
 
 # Configure Poetry to avoid creating a virtual environment

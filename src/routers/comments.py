@@ -1,35 +1,35 @@
-from fastapi import APIRouter, HTTPException, Depends
+from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import joinedload, selectinload
 from starlette import status
 
-from src.dependencies.comments import get_comment_or_404, get_sub_comment_or_404
+from src.database import get_db
 from src.database.models.accounts import UserModel
-from src.dependencies.user import get_current_user
+from src.database.models.comments import (
+    CommentLikeModel,
+    CommentModel,
+    SubCommentLikeModel,
+    SubCommentModel,
+)
+from src.database.models.movies import MovieModel
+from src.dependencies.comments import get_comment_or_404, get_sub_comment_or_404
 from src.dependencies.movies import (
-    get_movie_or_404,
-    logic_like,
     Pagination,
     build_page_url,
+    get_movie_or_404,
+    logic_like,
 )
-from src.database import get_db
-from src.database.models.movies import MovieModel
+from src.dependencies.user import get_current_user
 from src.schemas.comments import (
+    CommentLikeRequestSchema,
+    CommentLikeResponseSchema,
     CommentRequestSchema,
     CommentResponseSchema,
     GetMovieCommentsResponseSchema,
-    ResponseSubCommentSchema,
     GetSubCommentsResponseSchema,
+    ResponseSubCommentSchema,
     SubCommetBaseSchema,
-    CommentLikeRequestSchema,
-    CommentLikeResponseSchema,
-)
-from src.database.models.comments import (
-    CommentModel,
-    SubCommentModel,
-    CommentLikeModel,
-    SubCommentLikeModel,
 )
 
 router = APIRouter(tags=["Comments"])
@@ -344,8 +344,7 @@ async def get_sub_comment(
             .filter(SubCommentModel.comment_id == comment_in_db.id)
             .options(joinedload(SubCommentModel.user))
         )
-
-        result = await db.execute(stmt_sub)
+        await db.execute(stmt_sub)
         total_items = await pagination.get_total_items(db, stmt_sub)
         total_pages = (
             (total_items + pagination.limit - 1) // pagination.limit

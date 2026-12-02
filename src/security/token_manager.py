@@ -1,10 +1,9 @@
 import uuid
-from datetime import datetime, timedelta, timezone
-from typing import Optional
+from datetime import UTC, datetime, timedelta
 
-from jose import jwt, JWTError, ExpiredSignatureError
+from jose import ExpiredSignatureError, JWTError, jwt
 
-from src.exceptions.security import TokenExpiredError, InvalidTokenError
+from src.exceptions.security import InvalidTokenError, TokenExpiredError
 from src.security.interface_token import JWTAuthManagerInterface
 
 
@@ -31,12 +30,12 @@ class JWTAuthManager(JWTAuthManagerInterface):
         Create a JWT token with provided data, secret key, and expiration time.
         """
         to_encode = data.copy()
-        expire = datetime.now(timezone.utc) + expires_delta
+        expire = datetime.now(UTC) + expires_delta
         to_encode.update({"jti": str(uuid.uuid4()), "exp": expire})
         return jwt.encode(to_encode, secret_key, algorithm=self._algorithm)
 
     def create_access_token(
-        self, data: dict, expires_delta: Optional[timedelta] = None
+        self, data: dict, expires_delta: timedelta | None = None
     ) -> str:
         """
         Create a new access token with a default or specified expiration time.
@@ -48,7 +47,7 @@ class JWTAuthManager(JWTAuthManagerInterface):
         )
 
     def create_refresh_token(
-        self, data: dict, expires_delta: Optional[timedelta] = None
+        self, data: dict, expires_delta: timedelta | None = None
     ) -> str:
         """
         Create a new refresh token with a default or specified expiration time.

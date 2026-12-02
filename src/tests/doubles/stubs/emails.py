@@ -2,7 +2,6 @@ from src.notifications.interfaces import EmailSenderInterface
 
 
 class StubEmailSender(EmailSenderInterface):
-
     async def send_activation_email(self, email: str, activation_link: str) -> None:
         """
         Stub implementation for sending an activation email.
@@ -11,7 +10,7 @@ class StubEmailSender(EmailSenderInterface):
             email (str): The recipient's email address.
             activation_link (str): The activation link to include in the email.
         """
-        return None
+        return
 
     async def send_activation_complete_email(self, email: str, login_link: str) -> None:
         """
@@ -21,7 +20,7 @@ class StubEmailSender(EmailSenderInterface):
             email (str): The recipient's email address.
             login_link (str): The login link to include in the email.
         """
-        return None
+        return
 
     async def send_password_reset_email(self, email: str, reset_link: str) -> None:
         """
@@ -31,7 +30,7 @@ class StubEmailSender(EmailSenderInterface):
             email (str): The recipient's email address.
             reset_link (str): The password reset link to include in the email.
         """
-        return None
+        return
 
     async def send_password_reset_complete_email(
         self, email: str, login_link: str
@@ -43,7 +42,7 @@ class StubEmailSender(EmailSenderInterface):
             email (str): The recipient's email address.
             login_link (str): The login link to include in the email.
         """
-        return None
+        return
 
-    async def payment_successful_email(self, email: str, items: list) -> None:
+    async def send_payment_successful_email(self, email: str, items: list) -> None:
         return None

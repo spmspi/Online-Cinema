@@ -1,15 +1,16 @@
 from datetime import datetime
 
 from sqlalchemy import (
-    Integer,
-    ForeignKey,
-    Text,
-    DateTime,
-    func,
     Boolean,
+    DateTime,
+    ForeignKey,
+    Integer,
+    Text,
     UniqueConstraint,
+    func,
 )
-from sqlalchemy.orm import mapped_column, Mapped, relationship
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
 from .base import Base
 
 

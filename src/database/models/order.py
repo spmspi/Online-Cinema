@@ -1,20 +1,13 @@
-from datetime import datetime, date, timedelta, timezone
-import enum
-from typing import Optional
+from datetime import datetime
+from enum import StrEnum
 
 from sqlalchemy import (
-    Column,
-    Integer,
-    String,
-    Float,
     DECIMAL,
-    ForeignKey,
-    Table,
-    CheckConstraint,
-    UniqueConstraint,
-    Boolean,
-    Enum,
     DateTime,
+    Enum,
+    ForeignKey,
+    Integer,
+    UniqueConstraint,
     func,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -23,7 +16,7 @@ from src.database.models.accounts import UserModel
 from src.database.models.base import Base
 
 
-class StatusOrderEnum(str, enum.Enum):
+class StatusOrderEnum(StrEnum):
     PENDING = "pending"
     PAID = "paid"
     CANCELED = "canceled"
@@ -40,7 +33,7 @@ class OrdersModel(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
-    status: Mapped[Optional[StatusOrderEnum]] = mapped_column(
+    status: Mapped[StatusOrderEnum | None] = mapped_column(
         Enum(StatusOrderEnum), nullable=False, default=StatusOrderEnum.PENDING
     )
     total_amount: Mapped[float] = mapped_column(DECIMAL(10, 2))

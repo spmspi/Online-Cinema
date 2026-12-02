@@ -1,5 +1,4 @@
 from enum import StrEnum
-from typing import Optional
 
 from fastapi import Query
 
@@ -18,7 +17,7 @@ class MovieSortEnum(StrEnum):
 class MovieSortParams:
     def __init__(
         self,
-        sort_by: Optional[MovieSortEnum] = Query(
+        sort_by: MovieSortEnum | None = Query(
             None, description="Movie to sort by price, date, meta_score"
         ),
     ):

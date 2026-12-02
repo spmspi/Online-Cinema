@@ -1,6 +1,7 @@
+from io import BytesIO
+
 import aioboto3
 import pytest
-from io import BytesIO
 from PIL import Image
 from sqlalchemy import select
 
@@ -34,9 +35,9 @@ async def test_create_user_profile(e2e_client, e2e_db_session, settings, s3_clie
     login_response = await e2e_client.post(
         login_url, json={"email": user_email, "password": user_password}
     )
-    assert (
-        login_response.status_code == 200
-    ), f"Expected 200, got {login_response.status_code}"
+    assert login_response.status_code == 200, (
+        f"Expected 200, got {login_response.status_code}"
+    )
 
     tokens = login_response.json()
     access_token = tokens["access_token"]
@@ -59,9 +60,9 @@ async def test_create_user_profile(e2e_client, e2e_db_session, settings, s3_clie
     }
 
     profile_response = await e2e_client.post(profile_url, headers=headers, files=files)
-    assert (
-        profile_response.status_code == 201
-    ), f"Expected 201, got {profile_response.status_code}"
+    assert profile_response.status_code == 201, (
+        f"Expected 201, got {profile_response.status_code}"
+    )
 
     profile_data = profile_response.json()
     assert profile_data["first_name"] == "john"
@@ -72,9 +73,9 @@ async def test_create_user_profile(e2e_client, e2e_db_session, settings, s3_clie
 
     avatar_key = f"avatars/{user.id}_avatar.jpg"
     expected_url = await s3_client.get_file_url(avatar_key)
-    assert (
-        profile_data["avatar"] == expected_url
-    ), f"Invalid avatar URL: {profile_data['avatar']}"
+    assert profile_data["avatar"] == expected_url, (
+        f"Invalid avatar URL: {profile_data['avatar']}"
+    )
 
     stmt_profile = select(UserProfileModel).where(UserProfileModel.user_id == user.id)
     result_profile = await e2e_db_session.execute(stmt_profile)

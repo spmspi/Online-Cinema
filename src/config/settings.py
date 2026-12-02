@@ -1,9 +1,9 @@
 import os
+from pathlib import Path
 from typing import Any
 
 from dotenv import load_dotenv
 from pydantic_settings import BaseSettings
-from pathlib import Path
 
 load_dotenv()
 
@@ -62,7 +62,6 @@ class BaseAppSettings(BaseSettings):
 
 
 class Settings(BaseAppSettings):
-
     POSTGRES_USER: str = os.getenv("POSTGRES_USER", "test_user")
     POSTGRES_PASSWORD: str = os.getenv("POSTGRES_PASSWORD", "test_password")
     POSTGRES_HOST: str = os.getenv("POSTGRES_HOST", "test_host")

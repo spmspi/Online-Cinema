@@ -1,7 +1,7 @@
 import asyncio
 from typing import Annotated
 
-from fastapi import Depends, WebSocket, Request
+from fastapi import Depends, Request, WebSocket
 from pymongo import AsyncMongoClient
 from pymongo.asynchronous.database import AsyncDatabase
 
@@ -11,8 +11,8 @@ from src.security.interface_token import JWTAuthManagerInterface
 from src.user_activity.activity_repo import UserActivityRepository
 from src.user_activity.activity_service import UserActivityService
 from src.user_activity.interfaces import (
-    UserActivityWebSocketManagerInterface,
     UserActivityRepoInterface,
+    UserActivityWebSocketManagerInterface,
 )
 from src.user_activity.manager import UserActivityWebSocketManager
 
