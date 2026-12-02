@@ -16,11 +16,11 @@ RUN python -m pip install --upgrade pip && \
 COPY ./poetry.lock /usr/src/poetry/poetry.lock
 COPY ./pyproject.toml /usr/src/poetry/pyproject.toml
 
-# Copy pytest config file
+# Copy pytest configs file
 COPY ./pytest.ini /usr/src/pytest.ini
 
 # Configure Poetry to avoid creating a virtual environment
-RUN poetry config virtualenvs.create false
+RUN poetry configs virtualenvs.create false
 
 # Selecting a working directory
 WORKDIR /usr/src/poetry

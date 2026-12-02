@@ -7,38 +7,88 @@ services:
     ports:
       - "5432:5432"
     volumes:
-      - postgres_data:/var/lib/postgresql/data
+      - ./init.sql:/docker-entrypoint-initdb.d/init.sql
+      - postgres_cinema_data:/var/lib/postgresql/data/
+    networks:
+      - cinema_network
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U $POSTGRES_USER -d $POSTGRES_DB -h 127.0.0.1 || exit 1" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  adminer:
+    image: adminer
+    container_name: adminer_cinema
+    restart: always
+    ports:
+      - "8080:80"
+    env_file:
+      - .env
+    depends_on:
+      db:
+        condition: service_healthy
     networks:
       - cinema_network
 
   web:
-    container_name: cinema_web
-    build: .
-    working_dir: /usr/src/fastapi
     restart: always
-    command: ["uvicorn", "src.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload"]
+    build: .
+    container_name: backend_cinema
+    command: [ "/bin/bash", "/commands/run_web_server_prod.sh" ]
     env_file:
       - .env
+    environment:
+      - LOG_LEVEL=debug
+      - PYTHONPATH=/usr/src/fastapi
+      - WATCHFILES_FORCE_POLLING=true
     ports:
       - "8000:8000"
     depends_on:
-      - minio
-      - db
-      - minio_mc
+      db:
+        condition: service_healthy
+      mongodb:
+        condition: service_healthy
+      migrator:
+        condition: service_completed_successfully
     volumes:
-      - ./src:/app/src
+      - .:/usr/src/fastapi
     networks:
       - cinema_network
 
+  migrator:
+    build: .
+    container_name: alembic_migrator_cinema
+    command: ["/bin/bash", "/commands/run_migration.sh"]
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - .:/usr/src/fastapi
+    env_file:
+      - .env
+    environment:
+      - PYTHONPATH=/usr/src/fastapi
+    networks:
+      - cinema_network
 
-  adminer:
-    image: adminer
+  mailhog:
     restart: always
+    build:
+      context: .
+      dockerfile: ./docker/mailhog/Dockerfile
+    container_name: mailhog_cinema
+    command: ["/bin/bash", "-c", "/commands/setup_mailhog_auth.sh && /go/bin/MailHog"]
     ports:
-      - "8080:8080"
+      - "8025:8025"
+      - "1025:1025"
+    env_file:
+      - .env
+    environment:
+      MH_AUTH_FILE: /mailhog.auth
     networks:
       - cinema_network
-
 
   minio:
     image: cgr.dev/chainguard/minio:latest
@@ -62,29 +112,6 @@ services:
     command: ["/bin/sh", "-c", "/commands/setup_minio.sh"]
     env_file:
       - .env
-    healthcheck:
-      test: [ "CMD", "test", "-f", "/tmp/setup_done" ]
-      interval: 5s
-      timeout: 2s
-      retries: 10
-    networks:
-      - cinema_network
-
-
-  mailhog:
-    restart: always
-    build:
-      context: .
-      dockerfile: ./docker/mailhog/Dockerfile
-    container_name: mailhog_cinema
-    command: ["/bin/bash", "-c", "/commands/setup_mailhog_auth.sh && /go/bin/MailHog"]
-    ports:
-      - "8025:8025"
-      - "1025:1025"
-    env_file:
-      - .env
-    environment:
-      MH_AUTH_FILE: /mailhog.auth
     networks:
       - cinema_network
 
@@ -96,30 +123,20 @@ services:
     networks:
       - cinema_network
 
-
-  mongodb:
-    image: mongo:7
-    container_name: mongodb
+  nginx:
+    build:
+      context: .
+      dockerfile: docker/nginx/Dockerfile
+    container_name: nginx
     restart: always
-    env_file:
-      - .env
     ports:
-      - "27017:27017"
+      - "80:80"
     volumes:
-      - mongo_data:/data/db
-    healthcheck:
-      test: [ "CMD", "mongosh", "--eval", "db.adminCommand('ping')" ]
-    networks:
-      - cinema_network
-
-  mongo-express:
-    image: mongo-express:latest
-    container_name: mongo-express
-    restart: always
+      - ./configs/nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      - web
     env_file:
-      - .env
-    ports:
-      - "8081:8081"
+      - ./docker/nginx/.env
     networks:
       - cinema_network
 
@@ -173,8 +190,43 @@ services:
     networks:
       - cinema_network
 
+  mongodb:
+    image: mongo:7
+    container_name: mongodb
+    restart: always
+    env_file:
+      - .env
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_data:/data/db
+    healthcheck:
+      test: [ "CMD", "mongosh", "--eval", "db.adminCommand('ping')" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    networks:
+      - cinema_network
+
+  mongo-express:
+    image: mongo-express:latest
+    container_name: mongo-express
+    restart: always
+    depends_on:
+      mongodb:
+        condition: service_healthy
+    env_file:
+      - .env
+    ports:
+      - "8081:8081"
+    networks:
+      - cinema_network
+
 volumes:
-  postgres_data:
+  postgres_cinema_data:
+    driver: local
+  pgadmin_cinema_data:
     driver: local
   minio_data:
     driver: local
