@@ -1,15 +1,15 @@
 import asyncio
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from fastapi import WebSocket, WebSocketDisconnect, status
 
+from src.exceptions.security import InvalidTokenError, TokenExpiredError
 from src.schemas.user_activity import UpdateUserActivitySchema
 from src.security.interface_token import JWTAuthManagerInterface
-from src.exceptions.security import TokenExpiredError, InvalidTokenError
 from src.user_activity.interfaces import (
+    UserActivityRepoInterface,
     UserActivityServiceInterface,
     UserActivityWebSocketManagerInterface,
-    UserActivityRepoInterface,
 )
 
 
@@ -53,7 +53,7 @@ class UserActivityService(UserActivityServiceInterface):
 
         try:
             auth_data = await asyncio.wait_for(websocket.receive_json(), timeout=30.0)
-        except asyncio.TimeoutError:
+        except TimeoutError:
             await websocket.close(
                 code=status.WS_1008_POLICY_VIOLATION, reason="Auth timeout"
             )
@@ -84,7 +84,7 @@ class UserActivityService(UserActivityServiceInterface):
             UpdateUserActivitySchema(
                 user_id=user_id,
                 status="online",
-                connected_at=datetime.now(timezone.utc),
+                connected_at=datetime.now(UTC),
             )
         )
         await self.activity_ws_manager.connect(websocket, user_data)
@@ -107,6 +107,6 @@ class UserActivityService(UserActivityServiceInterface):
                 UpdateUserActivitySchema(
                     user_id=user_id,
                     status="offline",
-                    disconnected_at=datetime.now(timezone.utc),
+                    disconnected_at=datetime.now(UTC),
                 )
             )

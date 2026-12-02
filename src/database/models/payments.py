@@ -1,20 +1,14 @@
-from datetime import datetime, date, timedelta, timezone
-import enum
-from typing import Optional
+from datetime import datetime
+from enum import StrEnum
 
 from sqlalchemy import (
-    Column,
+    DECIMAL,
+    DateTime,
+    Enum,
+    ForeignKey,
     Integer,
     String,
-    Float,
-    DECIMAL,
-    ForeignKey,
-    Table,
-    CheckConstraint,
     UniqueConstraint,
-    Boolean,
-    Enum,
-    DateTime,
     func,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -22,7 +16,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from src.database.models.base import Base
 
 
-class StatusPaymentsEnum(str, enum.Enum):
+class StatusPaymentsEnum(StrEnum):
     SUCCESSFUL = "successful"
     CANCELED = "canceled"
     REFUNDED = "refunded"
@@ -42,9 +36,7 @@ class PaymentsModel(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
-    status: Mapped[Optional[StatusPaymentsEnum]] = mapped_column(
-        Enum(StatusPaymentsEnum)
-    )
+    status: Mapped[StatusPaymentsEnum | None] = mapped_column(Enum(StatusPaymentsEnum))
     amount: Mapped[float] = mapped_column(DECIMAL(10, 2))
     external_payment_id: Mapped[str] = mapped_column(String, nullable=False)
 

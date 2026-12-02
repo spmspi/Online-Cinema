@@ -1,24 +1,24 @@
 import os
+import random
+import uuid
 from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
+from pymongo import AsyncMongoClient
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
-import uuid
-import random
-from pymongo import AsyncMongoClient
 
 from src.config.dependencies import get_settings
-from src.user_activity.manager import UserActivityWebSocketManager
+from src.database import get_db_contextmanager
+from src.database.models.accounts import UserGroupModel
 from src.database.models.movies import (
-    MovieModel,
     CertificationModel,
-    GenreModel,
     DirectorModel,
+    GenreModel,
+    MovieModel,
     StarModel,
 )
-from src.database import get_db_contextmanager
-from src.database.models.base import Base
-from src.database.models.accounts import UserGroupModel
+from src.user_activity.manager import UserActivityWebSocketManager
 
 
 async def init_default_groups(session: AsyncSession):
@@ -31,7 +31,6 @@ async def init_default_groups(session: AsyncSession):
         existing_group = result.scalar_one_or_none()
 
         if not existing_group:
-
             new_group = UserGroupModel(name=group_name)
             session.add(new_group)
 
@@ -119,7 +118,6 @@ async def init_test_movies(session: AsyncSession):
 
     movies_to_add = []
     for i in range(1, 101):
-
         movie_name = f"{random.choice(adjectives)} {random.choice(nouns)} {i}"
 
         movie = MovieModel(

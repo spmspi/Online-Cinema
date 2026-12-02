@@ -1,11 +1,9 @@
-from typing import List
-
 from pymongo.asynchronous.database import AsyncDatabase
 
 from src.schemas.user_activity import (
-    UserBaseDTO,
     UpdateUserActivitySchema,
     UserActivitySchema,
+    UserBaseDTO,
 )
 from src.user_activity.interfaces import UserActivityRepoInterface
 
@@ -60,7 +58,7 @@ class UserActivityRepository(UserActivityRepoInterface):
         )
         return UserActivitySchema.model_validate(result)
 
-    async def get_all_active_users(self) -> List[UserActivitySchema]:
+    async def get_all_active_users(self) -> list[UserActivitySchema]:
         """
         Retrieve all users that currently have an "online" status.
 

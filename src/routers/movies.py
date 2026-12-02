@@ -1,40 +1,37 @@
-from fastapi import APIRouter, Query, HTTPException, Depends
-from sqlalchemy import select, func
+from fastapi import APIRouter, Depends, HTTPException, Query
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import joinedload, selectinload
-from typing import Optional
-
 from starlette import status
 
-from src.dependencies.sort import MovieSortParams
-from src.schemas.accounts import MessageResponseSchema
+from src.database import get_db
 from src.database.models.accounts import UserModel
-from src.dependencies.user import get_current_user
+from src.database.models.movies import (
+    GenreModel,
+    MovieLikeModel,
+    MovieModel,
+    MovieRatingModel,
+)
 from src.dependencies.movies import (
-    get_movie_or_404,
     Pagination,
-    search_movies,
     build_page_url,
+    get_movie_or_404,
     logic_like,
     search_favorite_movie,
+    search_movies,
 )
-from src.database import get_db
-from src.database.models.movies import (
-    MovieModel,
-    GenreModel,
-    MovieRatingModel,
-    MovieLikeModel,
-)
-
+from src.dependencies.sort import MovieSortParams
+from src.dependencies.user import get_current_user
+from src.schemas.accounts import MessageResponseSchema
 from src.schemas.movies import (
-    MovieListResponseSchema,
-    MovieListItemSchema,
+    GetFavoriteMoviesSchema,
     MovieDetailResponseSchema,
     MovieLikeRequestSchema,
-    MovieRatingResponseSchema,
-    MovieRatingRequestSchema,
     MovieLikeResponseSchema,
-    GetFavoriteMoviesSchema,
+    MovieListItemSchema,
+    MovieListResponseSchema,
+    MovieRatingRequestSchema,
+    MovieRatingResponseSchema,
 )
 
 router = APIRouter(tags=["Movies"])
@@ -64,7 +61,7 @@ async def get_movies_list(
     pagination: Pagination = Depends(),
     sort: MovieSortParams = Depends(),
     base_query=Depends(search_movies),
-    search: Optional[str] = Query(
+    search: str | None = Query(
         None, description="Search by title, description, actor, or director"
     ),
     db: AsyncSession = Depends(get_db),
@@ -268,7 +265,7 @@ async def add_in_favorite_movie(
         .options(selectinload(UserModel.favorites))
         .where(UserModel.id == current_user.id)
     )
-    result = await db.execute(stmt)
+    await db.execute(stmt)
     if movie in current_user.favorites:
         raise HTTPException(status_code=400, detail="Movie already favorite")
 
@@ -328,7 +325,7 @@ async def get_favorite_movies(
     current_user: UserModel = Depends(get_current_user),
     base_query=Depends(search_favorite_movie),
     sort: MovieSortParams = Depends(),
-    search: Optional[str] = Query(
+    search: str | None = Query(
         None, description="Search by title, description, actor, or director"
     ),
     pagination: Pagination = Depends(),

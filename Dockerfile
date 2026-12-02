@@ -39,3 +39,12 @@ WORKDIR /usr/src/fastapi
 
 # Copy the source code
 COPY ./src ./src
+
+# Copy commands
+COPY ./commands /commands
+
+# Ensure Unix-style line endings for scripts
+RUN dos2unix /commands/*.sh
+
+# Add execute bit to commands files
+RUN chmod +x /commands/*.sh

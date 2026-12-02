@@ -1,5 +1,4 @@
 from datetime import datetime
-from typing import List, Optional
 
 from pydantic import BaseModel, ConfigDict, field_serializer
 
@@ -25,8 +24,8 @@ class CommentResponseSchema(CommentRequestSchema):
 
 class GetMovieCommentsResponseSchema(BaseModel):
     comments: list[CommentResponseSchema]
-    prev_page: Optional[str]
-    next_page: Optional[str]
+    prev_page: str | None
+    next_page: str | None
     total_pages: int
     total_items: int
 
@@ -56,9 +55,9 @@ class SubCommetBaseSchema(BaseModel):
 
 class GetSubCommentsResponseSchema(BaseModel):
     parent_comment: CommentResponseSchema
-    comments: List[SubCommetBaseSchema]
-    prev_page: Optional[str]
-    next_page: Optional[str]
+    comments: list[SubCommetBaseSchema]
+    prev_page: str | None
+    next_page: str | None
     total_pages: int
     total_items: int
 

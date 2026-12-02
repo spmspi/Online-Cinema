@@ -1,8 +1,7 @@
 import decimal
 from datetime import datetime
-from typing import List
 
-from pydantic import BaseModel, ConfigDict, field_validator, field_serializer
+from pydantic import BaseModel, ConfigDict, field_serializer
 
 from src.schemas.movies import MovieListSchema
 
@@ -23,7 +22,7 @@ class OrderSchema(BaseModel):
 
 class OrderListSchema(BaseModel):
     user_id: int
-    orders: List[OrderSchema]
+    orders: list[OrderSchema]
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -32,7 +31,7 @@ class OrderDetailSchema(BaseModel):
     id: int
     user_id: int
     created_at: datetime
-    movies: List[MovieListSchema]
+    movies: list[MovieListSchema]
 
     model_config = ConfigDict(from_attributes=True)
 

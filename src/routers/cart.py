@@ -1,21 +1,19 @@
 from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette import status
-from sqlalchemy import select
 
-from src.database.models.order import OrdersModel
-from src.database.models.order import OrderItemModel, StatusOrderEnum
-from src.dependencies.order import clear_cart_db
-from src.schemas.movies import MovieListSchema
-from src.schemas.accounts import MessageResponseSchema
-from src.database.models.cart import CartItemModel
-from src.database.models.movies import MovieModel
-from src.dependencies.movies import get_movie_or_404
-from src.dependencies.cart import get_cart_in_current_user
-from src.schemas.cart import CartListResponseSchema
 from src.database import get_db
-from src.database.models.cart import CartModel
+from src.database.models.cart import CartItemModel, CartModel
+from src.database.models.movies import MovieModel
+from src.database.models.order import OrderItemModel, OrdersModel, StatusOrderEnum
+from src.dependencies.cart import get_cart_in_current_user
+from src.dependencies.movies import get_movie_or_404
+from src.dependencies.order import clear_cart_db
+from src.schemas.accounts import MessageResponseSchema
+from src.schemas.cart import CartListResponseSchema
+from src.schemas.movies import MovieListSchema
 
 router = APIRouter(tags=["Cart"])
 

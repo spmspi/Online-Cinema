@@ -1,17 +1,18 @@
 import asyncio
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
+
 from sqlalchemy import delete, select
 
-from src.database.models.order import OrdersModel, StatusOrderEnum
-from src.database.models.accounts import RefreshTokenModel
 from src.celery_app.celery_app import celery_app
 from src.database import get_db_contextmanager
+from src.database.models.accounts import RefreshTokenModel
+from src.database.models.order import OrdersModel, StatusOrderEnum
 
 
 async def cleanup_tokens_task():
     async with get_db_contextmanager() as session:
         stmt = delete(RefreshTokenModel).where(
-            RefreshTokenModel.expires_at < datetime.now(timezone.utc)
+            RefreshTokenModel.expires_at < datetime.now(UTC)
         )
         await session.execute(stmt)
         await session.commit()
@@ -19,7 +20,7 @@ async def cleanup_tokens_task():
 
 async def check_status_order_task():
     async with get_db_contextmanager() as session:
-        time = datetime.now(timezone.utc) - timedelta(hours=24)
+        time = datetime.now(UTC) - timedelta(hours=24)
         stmt = (
             select(OrdersModel)
             .where(OrdersModel.status == StatusOrderEnum.PENDING)

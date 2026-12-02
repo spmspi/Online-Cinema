@@ -1,17 +1,16 @@
 from typing import Annotated
 
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends, HTTPException
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import joinedload
 from sqlalchemy.testing.pickleable import User
 
-from src.dependencies.service import get_jwt_auth_manager, oauth2_scheme
-from src.database.models.accounts import UserGroupEnum
 from src.database import get_db
-from src.database.models.accounts import UserModel
-from src.security.interface_token import JWTAuthManagerInterface
+from src.database.models.accounts import UserGroupEnum, UserModel
+from src.dependencies.service import get_jwt_auth_manager, oauth2_scheme
 from src.exceptions.security import BaseSecurityError
+from src.security.interface_token import JWTAuthManagerInterface
 
 
 async def get_current_user(
@@ -35,7 +34,7 @@ async def get_current_user(
                 status_code=401,
                 detail="User not found",
             )
-        if user.is_active == False:
+        if not user.is_active:
             raise HTTPException(
                 status_code=404,
                 detail="This account is already activated.",
@@ -44,8 +43,7 @@ async def get_current_user(
     except BaseSecurityError:
         raise HTTPException(
             status_code=403,
-            detail="Insufficient permissions",
-        )
+            detail="Insufficient permissions")
 
 
 async def get_user_group(

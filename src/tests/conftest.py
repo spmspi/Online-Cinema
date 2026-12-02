@@ -1,33 +1,32 @@
 import pytest
 import pytest_asyncio
+from httpx import ASGITransport, AsyncClient
 from sqlalchemy import insert, select
 from sqlalchemy.ext.asyncio import AsyncSession
-from httpx import AsyncClient, ASGITransport
 
-from src.database.models.order import OrdersModel, StatusOrderEnum
+from src.database import (
+    UserGroupEnum,
+    UserGroupModel,
+    get_db_contextmanager,
+    reset_database,
+)
 from src.database.models.movies import MovieModel
-from src.lifespan import init_default_groups, init_test_movies
-from src.security.interface_token import JWTAuthManagerInterface
-from src.security.token_manager import JWTAuthManager
+from src.database.models.order import OrdersModel, StatusOrderEnum
+from src.dependencies.activity import get_user_activity_repository
 from src.dependencies.service import (
     get_accounts_email_notificator,
     get_s3_storage_client,
     get_settings,
 )
-from src.dependencies.activity import get_user_activity_repository
+from src.lifespan import init_default_groups, init_test_movies
+from src.main import app
+from src.security.interface_token import JWTAuthManagerInterface
+from src.security.token_manager import JWTAuthManager
+from src.storage.s3 import S3StorageClient
+from src.tests.doubles.fakes.activity import FakeUserActivityRepo
 from src.tests.doubles.fakes.storage import FakeS3Storage
 from src.tests.doubles.stubs.emails import StubEmailSender
-from src.main import app
-from src.tests.doubles.fakes.activity import FakeUserActivityRepo
-from src.database.session_sqlite import get_sqlite_db_contextmanager
-from src.database import (
-    reset_database,
-    get_db_contextmanager,
-    UserGroupEnum,
-    UserGroupModel,
-)
-from src.storage.s3 import S3StorageClient
-from src.tests.service_tests import AuthTestHelper, build_header, build_event
+from src.tests.service_tests import AuthTestHelper, build_event, build_header
 from tests.tests_integration.test_payments import STRIPE_WEBHOOK_KEY
 
 
@@ -147,8 +146,8 @@ async def client(email_sender_stub, s3_storage_fake, user_activity_repo_fake):
     """
     app.dependency_overrides[get_accounts_email_notificator] = lambda: email_sender_stub
     app.dependency_overrides[get_s3_storage_client] = lambda: s3_storage_fake
-    app.dependency_overrides[get_user_activity_repository] = (
-        lambda: user_activity_repo_fake
+    app.dependency_overrides[get_user_activity_repository] = lambda: (
+        user_activity_repo_fake
     )
 
     async with AsyncClient(
@@ -315,9 +314,9 @@ async def seed_cart_movies(client, db_session, seed_database):
 
         for movie_id in movie_ids:
             response = await client.post(f"/cart/{movie_id}/", headers=headers)
-            assert (
-                response.status_code == 200
-            ), f"Expected status code 200 when adding movie {movie_id}, got {response.status_code}"
+            assert response.status_code == 200, (
+                f"Expected status code 200 when adding movie {movie_id}, got {response.status_code}"
+            )
 
         return movie_ids
 
@@ -338,13 +337,13 @@ async def pending_order(client, db_session, seed_cart_movies, headers=None):
     await seed_cart_movies(headers=headers, count=5)
 
     response = await client.get("/cart/", headers=headers)
-    assert (
-        response.status_code == 200
-    ), "Expected status code 200, but got a different value"
+    assert response.status_code == 200, (
+        "Expected status code 200, but got a different value"
+    )
     response_data = response.json()
-    assert (
-        len(response_data["movies"]) == 5
-    ), "Expected 5 movies in the response, but got a different count"
+    assert len(response_data["movies"]) == 5, (
+        "Expected 5 movies in the response, but got a different count"
+    )
 
     response = await client.post("/order/", headers=headers)
     assert response.status_code == 201, response.text
@@ -376,8 +375,8 @@ async def paid_payment(client, db_session, seed_cart_movies):
         content=payload.encode("utf-8"),
         headers={"stripe-signature": header_sig, "Content-Type": "application/json"},
     )
-    assert (
-        response.status_code == 200
-    ), "Expected status code 200, but got a different value"
+    assert response.status_code == 200, (
+        "Expected status code 200, but got a different value"
+    )
 
     return order, headers, user

@@ -5,15 +5,15 @@ from pydantic import HttpUrl
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.dependencies.service import get_s3_storage_client, get_jwt_auth_manager
 from src.database import get_db
 from src.database.models.accounts import (
+    GenderEnum,
+    UserGroupEnum,
+    UserGroupModel,
     UserModel,
     UserProfileModel,
-    GenderEnum,
-    UserGroupModel,
-    UserGroupEnum,
 )
+from src.dependencies.service import get_jwt_auth_manager, get_s3_storage_client
 from src.exceptions.security import BaseSecurityError
 from src.exceptions.storage import S3FileUploadError
 from src.schemas.profiles import ProfileCreateSchema, ProfileResponseSchema
@@ -171,8 +171,7 @@ async def create_profile(
         print(f"Error uploading avatar to S3: {e}")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="Failed to upload avatar. Please try again later.",
-        )
+            detail="Failed to upload avatar. Please try again later.")
 
     new_profile = UserProfileModel(
         user_id=cast(int, user.id),

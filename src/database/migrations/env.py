@@ -1,21 +1,20 @@
 import asyncio
 from logging.config import fileConfig
 
+from alembic import context
 from sqlalchemy import pool
 from sqlalchemy.engine import Connection
 from sqlalchemy.ext.asyncio import async_engine_from_config
-from src.database.models import accounts, movies  # noqa: F401
 
-from alembic import context
-
+from src.database.session_postgres import sync_database_url
+from src.database.models import accounts, movies, order, accounts, base, cart, comments, payments  # noqa: F401
 from src.database.models.base import Base
-from database.session_postgres import sync_database_url
 
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.
 config = context.config
 
-# Interpret the config file for Python logging.
+# Interpret the configs file for Python logging.
 # This line sets up loggers basically.
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)
@@ -27,9 +26,9 @@ if config.config_file_name is not None:
 target_metadata = Base.metadata
 
 config.set_main_option("sqlalchemy.url", sync_database_url)
-# other values from the config, defined by the needs of env.py,
+# other values from the configs, defined by the needs of env.py,
 # can be acquired:
-# my_important_option = config.get_main_option("my_important_option")
+# my_important_option = configs.get_main_option("my_important_option")
 # ... etc.
 
 

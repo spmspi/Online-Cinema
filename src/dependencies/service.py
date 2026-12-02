@@ -1,11 +1,11 @@
 from fastapi import Depends
 from fastapi.security import OAuth2PasswordBearer
 
+from src.config.dependencies import Settings, get_settings
 from src.notifications.emails import EmailSender
 from src.notifications.interfaces import EmailSenderInterface
 from src.security.interface_token import JWTAuthManagerInterface
 from src.security.token_manager import JWTAuthManager
-from src.config.dependencies import Settings, get_settings
 from src.storage.interfaces import S3StorageInterface
 from src.storage.s3 import S3StorageClient
 

@@ -1,43 +1,47 @@
+import uuid
+from datetime import UTC, datetime
+from typing import cast
+
 from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy import delete, select
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, delete
-import uuid
 from sqlalchemy.orm import joinedload
-from datetime import datetime, timezone
-from typing import cast
+
 from src.config.dependencies import get_settings
-from src.exceptions.security import BaseSecurityError
-from src.database.models.accounts import (
-    UserModel,
-    UserGroupModel,
-    UserGroupEnum,
-    RefreshTokenModel,
-    PasswordResetTokenModel,
-)
 from src.database import get_db
-from src.dependencies.service import get_jwt_auth_manager
+from src.database.models.accounts import (
+    ActivationTokenModel,
+    PasswordResetTokenModel,
+    RefreshTokenModel,
+    UserGroupEnum,
+    UserGroupModel,
+    UserModel,
+)
+from src.dependencies.activity import get_user_activity_repository
+from src.dependencies.service import (
+    get_accounts_email_notificator,
+    get_jwt_auth_manager,
+)
 from src.dependencies.user import get_current_user
+from src.exceptions.security import BaseSecurityError
+from src.notifications.interfaces import EmailSenderInterface
 from src.schemas.accounts import (
-    UserRegistrationRequestSchema,
-    UserRegistrationResponseSchema,
-    UserLoginResponseSchema,
-    UserLoginRequestSchema,
-    UserActivationRequestSchema,
-    PasswordResetCompleteRequestSchema,
     MessageResponseSchema,
+    PasswordResetCompleteRequestSchema,
     PasswordResetRequestSchema,
     ResetOldPasswordRequestSchema,
-    TokenRefreshResponseSchema,
     TokenRefreshRequestSchema,
+    TokenRefreshResponseSchema,
+    UserActivationRequestSchema,
+    UserLoginRequestSchema,
+    UserLoginResponseSchema,
+    UserRegistrationRequestSchema,
+    UserRegistrationResponseSchema,
 )
-from src.database.models.accounts import ActivationTokenModel
-from src.security.interface_token import JWTAuthManagerInterface
-from src.dependencies.service import get_accounts_email_notificator
-from src.notifications.interfaces import EmailSenderInterface
-from src.dependencies.activity import get_user_activity_repository
-from src.user_activity.interfaces import UserActivityRepoInterface
 from src.schemas.user_activity import UserBaseDTO
+from src.security.interface_token import JWTAuthManagerInterface
+from src.user_activity.interfaces import UserActivityRepoInterface
 
 router = APIRouter(tags=["accounts"])
 
@@ -209,8 +213,7 @@ async def login_user(
         await db.rollback()
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="An error occurred while processing the request.",
-        )
+            detail="An error occurred while processing the request.")
 
     jwt_access_token = jwt_manager.create_access_token(
         {"user_id": user.id, "jti": str(uuid.uuid4())}
@@ -266,11 +269,10 @@ async def activate_account(
     result = await db.execute(stmt)
     token_record = result.scalars().first()
 
-    now_utc = datetime.now(timezone.utc)
+    now_utc = datetime.now(UTC)
     if (
         not token_record
-        or cast(datetime, token_record.expires_at).replace(tzinfo=timezone.utc)
-        < now_utc
+        or cast(datetime, token_record.expires_at).replace(tzinfo=UTC) < now_utc
     ):
         if token_record:
             await db.delete(token_record)
@@ -410,8 +412,8 @@ async def reset_password(
             status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid email or token."
         )
 
-    expires_at = cast(datetime, token_record.expires_at).replace(tzinfo=timezone.utc)
-    if expires_at < datetime.now(timezone.utc):
+    expires_at = cast(datetime, token_record.expires_at).replace(tzinfo=UTC)
+    if expires_at < datetime.now(UTC):
         await db.run_sync(lambda s: s.delete(token_record))
         await db.commit()
         raise HTTPException(
@@ -426,8 +428,7 @@ async def reset_password(
         await db.rollback()
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="An error occurred while resetting the password.",
-        )
+            detail="An error occurred while resetting the password.")
 
     login_link = "http://127.0.0.1/login/"
 
@@ -565,10 +566,7 @@ async def refresh_access_token(
         decoded_token = jwt_manager.decode_refresh_token(token_data.refresh_token)
         user_id = decoded_token.get("user_id")
     except BaseSecurityError as error:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=str(error),
-        )
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(error))
 
     stmt = select(RefreshTokenModel).filter_by(token=token_data.refresh_token)
     result = await db.execute(stmt)
@@ -576,8 +574,7 @@ async def refresh_access_token(
     if not refresh_token_record:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Refresh token not found.",
-        )
+            detail="Refresh token not found.")
 
     stmt = select(UserModel).filter_by(id=user_id)
     result = await db.execute(stmt)

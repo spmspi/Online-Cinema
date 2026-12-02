@@ -2,8 +2,8 @@ import re
 from datetime import date
 from io import BytesIO
 
-from PIL import Image
 from fastapi import UploadFile
+from PIL import Image
 
 from src.database.models.accounts import GenderEnum
 
@@ -29,7 +29,7 @@ def validate_image(avatar: UploadFile) -> None:
             raise ValueError(
                 f"Unsupported image format: {image_format}. Use one of next: {supported_image_formats}"
             )
-    except IOError:
+    except OSError:
         raise ValueError("Invalid image format")
 
 
