@@ -20,7 +20,7 @@ COPY ./pyproject.toml /usr/src/poetry/pyproject.toml
 COPY ./pytest.ini /usr/src/pytest.ini
 
 # Configure Poetry to avoid creating a virtual environment
-RUN poetry configs virtualenvs.create false
+RUN poetry config virtualenvs.create false
 
 # Selecting a working directory
 WORKDIR /usr/src/poetry
