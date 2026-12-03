@@ -5,7 +5,7 @@ from fastapi import HTTPException
 from sqlalchemy import func, select
 from sqlalchemy.orm import joinedload, selectinload
 
-from database import UserGroupModel, MovieLikeModel, GenreModel
+from database import MovieLikeModel, GenreModel
 from dependencies.movies import get_movie_or_404, get_or_create, logic_like
 from src.database import (
     DirectorModel,
@@ -1014,8 +1014,11 @@ async def test_dependencies_get_movie_exp(client, db_session):
 
     with pytest.raises(HTTPException) as exp:
         await get_movie_or_404(movie_id=150, db=db_session)
-    assert exp.value.status_code == 404, "The movie dependencies returns the non-existent movie."
+    assert exp.value.status_code == 404, (
+        "The movie dependencies returns the non-existent movie."
+    )
     assert exp.value.detail == "Movie not found."
+
 
 @pytest.mark.asyncio
 async def test_get_or_create_item(db_session):
@@ -1033,6 +1036,7 @@ async def test_get_or_create_item(db_session):
     stmt = select(func.count()).select_from(GenreModel).where(GenreModel.name == name)
     total = (await db_session.execute(stmt)).scalar_one()
     assert total == 1
+
 
 @pytest.mark.asyncio
 async def test_logic_like_all_transitions(client, db_session, seed_database):

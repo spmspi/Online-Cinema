@@ -388,5 +388,7 @@ async def test_dependencies_pay_order(client, db_session, seed_database):
     # 1. Нет заказа в статусе PENDING -> 404
     with pytest.raises(HTTPException) as exp:
         await pay_order(user=user, db=db_session)
-    assert exp.value.status_code == 404, "pay_order did not raise 404 when no pending order exists."
+    assert exp.value.status_code == 404, (
+        "pay_order did not raise 404 when no pending order exists."
+    )
     assert exp.value.detail == "Order not found"

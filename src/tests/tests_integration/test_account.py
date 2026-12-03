@@ -3,7 +3,6 @@ from unittest.mock import patch
 
 import pytest
 from fastapi import HTTPException
-from redis.auth.token import JWToken
 from sqlalchemy import delete, func, select
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import joinedload
@@ -1055,8 +1054,11 @@ async def test_change_password_using_old_password_error(client, db_session):
         "The password was changed, even though an incorrect old password was provided."
     )
 
+
 @pytest.mark.asyncio
-async def test_dependencies_get_current_user(client, db_session, jwt_manager, monkeypatch):
+async def test_dependencies_get_current_user(
+    client, db_session, jwt_manager, monkeypatch
+):
     auth = AuthTestHelper(client, db_session)
     await auth.create_user(group_name=UserGroupEnum.USER)
     token = await auth.get_access_token("testuser@example.com", "StrongPassword123!")
@@ -1074,7 +1076,8 @@ async def test_dependencies_get_current_user(client, db_session, jwt_manager, mo
     user.is_active = True
     await db_session.commit()
 
-    current_user = await get_current_user(token=token, db=db_session, jwt_manager=jwt_manager)
+    current_user = await get_current_user(
+        token=token, db=db_session, jwt_manager=jwt_manager
+    )
     assert current_user is not None
     assert current_user.id == user_id
-

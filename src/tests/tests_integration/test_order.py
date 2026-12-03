@@ -417,8 +417,11 @@ async def test_create_order_for_empty_cart(
         f"Expected {expected_detail}, got {response.json()}"
     )
 
+
 @pytest.mark.asyncio
-async def test_dependencies_clear_cart_for_order(client, db_session, seed_database, seed_cart_movies):
+async def test_dependencies_clear_cart_for_order(
+    client, db_session, seed_database, seed_cart_movies
+):
     auth = AuthTestHelper(client, db_session)
     headers = await auth.get_auth_headers(group_name=UserGroupEnum.USER)
     user = await auth.get_user()
@@ -427,7 +430,9 @@ async def test_dependencies_clear_cart_for_order(client, db_session, seed_databa
 
     with pytest.raises(HTTPException) as exp:
         await clear_cart_db(cart=cart, db=db_session)
-    assert exp.value.status_code == 404, "The cart dependencies returns the non-existent cart."
+    assert exp.value.status_code == 404, (
+        "The cart dependencies returns the non-existent cart."
+    )
     assert exp.value.detail == "The cart is empty"
 
     await seed_cart_movies(headers=headers, count=5)
@@ -447,6 +452,7 @@ async def test_dependencies_clear_cart_for_order(client, db_session, seed_databa
     assert cart_item is not None
     assert len(cart_item) == 0
 
+
 @pytest.mark.asyncio
 async def test_dependencies_get_order_by_id_exp(client, db_session, seed_database):
     auth = AuthTestHelper(client, db_session)
@@ -455,7 +461,9 @@ async def test_dependencies_get_order_by_id_exp(client, db_session, seed_databas
 
     with pytest.raises(HTTPException) as exp:
         await get_order_by_id(order_id=3, db=db_session, current_user=user)
-    assert exp.value.status_code == 404, "The order dependencies returns the non-existent order."
+    assert exp.value.status_code == 404, (
+        "The order dependencies returns the non-existent order."
+    )
     assert exp.value.detail == "Order not found."
 
 
@@ -467,6 +475,7 @@ async def test_check_unpaid_order_no_pending_order(client, db_session):
 
     result = await check_unpaid_order(user=user, db=db_session)
     assert result is None
+
 
 @pytest.mark.asyncio
 async def test_dependencies_check_unpaid_order(client, db_session, seed_database):

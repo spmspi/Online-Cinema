@@ -41,9 +41,7 @@ async def get_current_user(
             )
         return user
     except BaseSecurityError:
-        raise HTTPException(
-            status_code=403,
-            detail="Insufficient permissions")
+        raise HTTPException(status_code=403, detail="Insufficient permissions")
 
 
 async def get_user_group(

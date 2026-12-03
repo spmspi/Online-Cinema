@@ -2,9 +2,9 @@ import pytest
 from sqlalchemy import select
 from sqlalchemy.orm import selectinload
 
-from src.dependencies.cart import get_cart_in_current_user
 from src.database import UserGroupEnum, UserModel
 from src.database.models.cart import CartItemModel, CartModel
+from src.dependencies.cart import get_cart_in_current_user
 from src.tests.service_tests import AuthTestHelper
 
 
@@ -253,10 +253,13 @@ async def test_get_cart(client, db_session, seed_cart_movies):
     assert response_data["movies"] is not None
     assert len(response_data["movies"]) == 5
 
+
 @pytest.mark.asyncio
 async def test_dependencies_get_cart(client, db_session, seed_cart_movies):
     auth = AuthTestHelper(client, db_session)
-    headers = await auth.get_auth_headers(group_name=UserGroupEnum.USER)
+    await auth.get_auth_headers(group_name=UserGroupEnum.USER)
     user = await auth.get_user()
     cart = await get_cart_in_current_user(current_user=user, db=db_session)
-    assert cart is not None, "dependence get_cart_in_current_user does not return the current user's cart"
+    assert cart is not None, (
+        "dependence get_cart_in_current_user does not return the current user's cart"
+    )
