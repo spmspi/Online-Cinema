@@ -26,6 +26,21 @@ jobs:
       - name: Cleanup
         if: always()
         run: docker compose -p cinema_test -f docker-compose-test.yml down -v
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: Install ruff
+        run: pip install ruff==0.18.0
+
+      - name: Ruff check
+        run: ruff check .
 
   build-and-push:
     needs: test
