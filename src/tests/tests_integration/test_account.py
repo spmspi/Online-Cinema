@@ -2,10 +2,12 @@ from datetime import UTC, datetime, timedelta
 from unittest.mock import patch
 
 import pytest
+from fastapi import HTTPException
 from sqlalchemy import delete, func, select
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import joinedload
 
+from dependencies.user import get_current_user
 from src.database.models.accounts import (
     ActivationTokenModel,
     PasswordResetTokenModel,
@@ -1051,3 +1053,31 @@ async def test_change_password_using_old_password_error(client, db_session):
     assert user.verify_password("StrongPassword123!"), (
         "The password was changed, even though an incorrect old password was provided."
     )
+
+
+@pytest.mark.asyncio
+async def test_dependencies_get_current_user(
+    client, db_session, jwt_manager, monkeypatch
+):
+    auth = AuthTestHelper(client, db_session)
+    await auth.create_user(group_name=UserGroupEnum.USER)
+    token = await auth.get_access_token("testuser@example.com", "StrongPassword123!")
+    user = await auth.get_user()
+    user_id = user.id
+
+    user.is_active = False
+    await db_session.commit()
+
+    with pytest.raises(HTTPException) as exp:
+        await get_current_user(token=token, db=db_session, jwt_manager=jwt_manager)
+    assert exp.value.status_code == 404
+    assert exp.value.detail == "This account is already activated."
+
+    user.is_active = True
+    await db_session.commit()
+
+    current_user = await get_current_user(
+        token=token, db=db_session, jwt_manager=jwt_manager
+    )
+    assert current_user is not None
+    assert current_user.id == user_id

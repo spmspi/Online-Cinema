@@ -1,0 +1,19 @@
+[run]
+source = src
+relative_files = True
+omit =
+    */__init__.py
+    src/tests/*
+    src/database/migrations/*
+    src/database/engine.py
+    src/database/session_postgres.py
+    src/database/models/*
+    src/config/*
+
+[report]
+fail_under = 75
+skip_covered = True
+exclude_lines =
+    pragma: no cover
+    if TYPE_CHECKING:
+    raise NotImplementedError

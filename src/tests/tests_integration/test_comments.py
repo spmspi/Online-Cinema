@@ -1,6 +1,8 @@
 import pytest
+from fastapi import HTTPException
 from sqlalchemy import select
 
+from dependencies.comments import get_comment_or_404, get_sub_comment_or_404
 from src.database import UserGroupEnum
 from src.database.models.comments import CommentModel
 from src.tests.service_tests import AuthTestHelper
@@ -380,3 +382,29 @@ async def test_add_like_for_comment_not_found(client, db_session, seed_database)
     assert response.json() == expected_detail, (
         f"Expected {expected_detail}, got {response.json()}"
     )
+
+
+@pytest.mark.asyncio
+async def test_dependencies_get_comment_exp(client, db_session, seed_database):
+    auth = AuthTestHelper(client, db_session)
+    await auth.get_auth_headers(group_name=UserGroupEnum.ADMIN)
+
+    with pytest.raises(HTTPException) as exp:
+        await get_comment_or_404(comment_id=3, db=db_session)
+    assert exp.value.status_code == 404, (
+        "The comment dependencies returns the non-existent comment."
+    )
+    assert exp.value.detail == "Comment not found"
+
+
+@pytest.mark.asyncio
+async def test_dependencies_get_sub_comment_exp(client, db_session, seed_database):
+    auth = AuthTestHelper(client, db_session)
+    await auth.get_auth_headers(group_name=UserGroupEnum.ADMIN)
+
+    with pytest.raises(HTTPException) as exp:
+        await get_sub_comment_or_404(sub_comment_id=3, db=db_session)
+    assert exp.value.status_code == 404, (
+        "The comment dependencies returns the non-existent comment."
+    )
+    assert exp.value.detail == "Comment not found"

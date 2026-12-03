@@ -1,4 +1,5 @@
 import pytest
+from fastapi import HTTPException
 from sqlalchemy import select
 from sqlalchemy.orm import selectinload
 
@@ -11,6 +12,7 @@ from src.database import (
     UserGroupEnum,
     UserModel,
 )
+from src.dependencies.cart import get_cart_admin
 from src.schemas.accounts import UserRoleEnum
 from src.tests.service_tests import AuthTestHelper
 
@@ -528,3 +530,33 @@ async def test_get_order_for_user_admin(client, db_session, seed_cart_movies):
     assert len(response_data["orders"]) == 1, (
         f"2 orders were created, but via a GET request but got {len(response_data['orders'])}"
     )
+
+
+@pytest.mark.asyncio
+async def test_dependencies_get_cart_for_admin_exception(
+    client, db_session, seed_cart_movies
+):
+    auth = AuthTestHelper(client, db_session)
+    await auth.get_auth_headers(group_name=UserGroupEnum.ADMIN)
+
+    with pytest.raises(HTTPException) as exp:
+        await get_cart_admin(user_id=5, db=db_session)
+    assert exp.value.status_code == 404, (
+        "The admin router returns the cart of a non-existent user."
+    )
+    assert exp.value.detail == "Cart or user not found"
+
+    headers = await auth.get_auth_headers(
+        email="new_test_user@example.com",
+        password="Password123@@!!ABC",
+    )
+    await seed_cart_movies(headers=headers, count=5)
+
+    user = await auth.get_user(email="new_test_user@example.com")
+
+    cart = await get_cart_admin(user_id=user.id, db=db_session)
+    assert cart is not None, (
+        "The admin router does not return the cart for an existing user."
+    )
+    assert cart.user_id == user.id
+    assert len(cart.cart_items) == 5

@@ -213,7 +213,8 @@ async def login_user(
         await db.rollback()
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="An error occurred while processing the request.")
+            detail="An error occurred while processing the request.",
+        )
 
     jwt_access_token = jwt_manager.create_access_token(
         {"user_id": user.id, "jti": str(uuid.uuid4())}
@@ -428,7 +429,8 @@ async def reset_password(
         await db.rollback()
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="An error occurred while resetting the password.")
+            detail="An error occurred while resetting the password.",
+        )
 
     login_link = "http://127.0.0.1/login/"
 
@@ -573,8 +575,8 @@ async def refresh_access_token(
     refresh_token_record = result.scalars().first()
     if not refresh_token_record:
         raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Refresh token not found.")
+            status_code=status.HTTP_401_UNAUTHORIZED, detail="Refresh token not found."
+        )
 
     stmt = select(UserModel).filter_by(id=user_id)
     result = await db.execute(stmt)

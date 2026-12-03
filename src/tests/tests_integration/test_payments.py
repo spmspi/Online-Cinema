@@ -2,9 +2,11 @@ from types import SimpleNamespace
 
 import pytest
 import stripe
+from fastapi import HTTPException
 from sqlalchemy import func, select
 from sqlalchemy.orm import selectinload
 
+from dependencies.payments import pay_order
 from src.config.dependencies import get_settings
 from src.database import UserGroupEnum
 from src.database.models.order import OrdersModel, StatusOrderEnum
@@ -375,3 +377,18 @@ async def test_refund_payment(
         "For a specific user, the payment status did not change to refunded."
     )
     assert order.status == StatusOrderEnum.CANCELED
+
+
+@pytest.mark.asyncio
+async def test_dependencies_pay_order(client, db_session, seed_database):
+    auth = AuthTestHelper(client, db_session)
+    await auth.get_auth_headers(group_name=UserGroupEnum.USER)
+    user = await auth.get_user()
+
+    # 1. Нет заказа в статусе PENDING -> 404
+    with pytest.raises(HTTPException) as exp:
+        await pay_order(user=user, db=db_session)
+    assert exp.value.status_code == 404, (
+        "pay_order did not raise 404 when no pending order exists."
+    )
+    assert exp.value.detail == "Order not found"

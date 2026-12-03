@@ -40,6 +40,8 @@ WORKDIR /usr/src/fastapi
 # Copy the source code
 COPY ./src ./src
 
+COPY .coveragerc .
+
 # Copy commands
 COPY ./commands /commands
 
