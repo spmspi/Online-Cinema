@@ -6,11 +6,10 @@ from sqlalchemy import select
 from sqlalchemy.orm import selectinload
 
 from dependencies.cart import get_cart_in_current_user
-from dependencies.comments import get_comment_or_404
-from dependencies.order import clear_cart_db, get_order_by_id, check_unpaid_order
+from dependencies.order import check_unpaid_order, clear_cart_db, get_order_by_id
 from src.database import MovieModel, UserGroupEnum, UserModel
 from src.database.models.cart import CartItemModel, CartModel
-from src.database.models.order import OrdersModel, StatusOrderEnum, OrderItemModel
+from src.database.models.order import OrderItemModel, OrdersModel, StatusOrderEnum
 from src.tests.service_tests import AuthTestHelper
 
 

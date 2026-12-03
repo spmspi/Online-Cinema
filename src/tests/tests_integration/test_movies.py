@@ -5,7 +5,7 @@ from fastapi import HTTPException
 from sqlalchemy import func, select
 from sqlalchemy.orm import joinedload, selectinload
 
-from database import MovieLikeModel, GenreModel
+from database import GenreModel, MovieLikeModel
 from dependencies.movies import get_movie_or_404, get_or_create, logic_like
 from src.database import (
     DirectorModel,
