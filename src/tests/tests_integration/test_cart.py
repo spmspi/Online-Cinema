@@ -2,9 +2,37 @@ import pytest
 from sqlalchemy import select
 from sqlalchemy.orm import selectinload
 
+from src.dependencies.cart import get_cart_in_current_user
 from src.database import UserGroupEnum, UserModel
 from src.database.models.cart import CartItemModel, CartModel
 from src.tests.service_tests import AuthTestHelper
+
+
+@pytest.mark.asyncio
+async def test_get_cart_empty(client, db_session, seed_cart_movies):
+    """
+    Check for the creation of a shopping cart: if it hasn't been created yet but the user wants to see its contents, an empty cart is returned.
+    """
+    auth = AuthTestHelper(client, db_session)
+    headers = await auth.get_auth_headers(group_name=UserGroupEnum.USER)
+    user = await auth.get_user()
+    stmt = select(CartModel).where(CartModel.user_id == user.id)
+    ex = await db_session.execute(stmt)
+    result = ex.scalar_one_or_none()
+    assert result is None
+    response = await client.get("/cart/", headers=headers)
+    assert response.status_code == 200, (
+        "Expected status code 200, but got a different value"
+    )
+
+    stmt = select(CartModel).where(CartModel.user_id == user.id)
+    ex = await db_session.execute(stmt)
+    result = ex.scalar_one_or_none()
+
+    assert result is not None
+    response_data = response.json()
+    assert response_data["cart_id"] is not None
+    assert len(response_data["movies"]) == 0
 
 
 @pytest.mark.asyncio
@@ -225,18 +253,10 @@ async def test_get_cart(client, db_session, seed_cart_movies):
     assert response_data["movies"] is not None
     assert len(response_data["movies"]) == 5
 
-
 @pytest.mark.asyncio
-async def test_get_cart_empty(client, db_session, seed_cart_movies):
-    """
-    Check for the creation of a shopping cart: if it hasn't been created yet but the user wants to see its contents, an empty cart is returned.
-    """
+async def test_dependencies_get_cart(client, db_session, seed_cart_movies):
     auth = AuthTestHelper(client, db_session)
     headers = await auth.get_auth_headers(group_name=UserGroupEnum.USER)
-    response = await client.get("/cart/", headers=headers)
-    assert response.status_code == 200, (
-        "Expected status code 200, but got a different value"
-    )
-    response_data = response.json()
-    assert response_data["cart_id"] is not None
-    assert len(response_data["movies"]) == 0
+    user = await auth.get_user()
+    cart = await get_cart_in_current_user(current_user=user, db=db_session)
+    assert cart is not None, "dependence get_cart_in_current_user does not return the current user's cart"

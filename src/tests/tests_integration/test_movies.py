@@ -1,9 +1,12 @@
 import random
 
 import pytest
+from fastapi import HTTPException
 from sqlalchemy import func, select
 from sqlalchemy.orm import joinedload, selectinload
 
+from database import UserGroupModel, MovieLikeModel, GenreModel
+from dependencies.movies import get_movie_or_404, get_or_create, logic_like
 from src.database import (
     DirectorModel,
     MovieModel,
@@ -1002,3 +1005,98 @@ async def test_add_movie_not_found_in_favorite(client, db_session):
     assert response_data == {"detail": "Movie not found."}, (
         f"Expected error message not found. Got: {response_data}"
     )
+
+
+@pytest.mark.asyncio
+async def test_dependencies_get_movie_exp(client, db_session):
+    auth = AuthTestHelper(client, db_session)
+    await auth.get_auth_headers(group_name=UserGroupEnum.ADMIN)
+
+    with pytest.raises(HTTPException) as exp:
+        await get_movie_or_404(movie_id=150, db=db_session)
+    assert exp.value.status_code == 404, "The movie dependencies returns the non-existent movie."
+    assert exp.value.detail == "Movie not found."
+
+@pytest.mark.asyncio
+async def test_get_or_create_item(db_session):
+    name = "TestGenre"
+
+    created = await get_or_create(db=db_session, model=GenreModel, name=name)
+    assert created is not None
+    assert created.name == name
+    assert created.id is not None
+
+    new = await get_or_create(db=db_session, model=GenreModel, name=name)
+    assert new.id == created.id
+    assert new.name == name
+
+    stmt = select(func.count()).select_from(GenreModel).where(GenreModel.name == name)
+    total = (await db_session.execute(stmt)).scalar_one()
+    assert total == 1
+
+@pytest.mark.asyncio
+async def test_logic_like_all_transitions(client, db_session, seed_database):
+    auth = AuthTestHelper(client, db_session)
+    await auth.get_auth_headers(group_name=UserGroupEnum.USER)
+    user = await auth.get_user()
+
+    movie = (await db_session.execute(select(MovieModel))).scalars().first()
+    assert movie is not None
+
+    likes = movie.likes_count
+    dislikes = movie.dislikes_count
+    field = "movie_id"
+
+    update = await logic_like(
+        db=db_session,
+        model_in_db=movie,
+        user=user,
+        request_like=True,
+        like_model=MovieLikeModel,
+        name_relation=field,
+    )
+    assert update.likes_count == likes + 1
+    assert update.dislikes_count == dislikes
+
+    like = (
+        await db_session.execute(
+            select(MovieLikeModel).where(
+                MovieLikeModel.user_id == user.id,
+                getattr(MovieLikeModel, field) == movie.id,
+            )
+        )
+    ).scalar_one_or_none()
+    assert like is not None
+    assert like.is_like is True
+
+    update = await logic_like(
+        db=db_session,
+        model_in_db=movie,
+        user=user,
+        request_like=False,
+        like_model=MovieLikeModel,
+        name_relation=field,
+    )
+    assert update.likes_count == likes
+    assert update.dislikes_count == dislikes + 1
+
+    update = await logic_like(
+        db=db_session,
+        model_in_db=movie,
+        user=user,
+        request_like=False,
+        like_model=MovieLikeModel,
+        name_relation=field,
+    )
+    assert update.likes_count == likes
+    assert update.dislikes_count == dislikes
+
+    deleted = (
+        await db_session.execute(
+            select(MovieLikeModel).where(
+                MovieLikeModel.user_id == user.id,
+                getattr(MovieLikeModel, field) == movie.id,
+            )
+        )
+    ).scalar_one_or_none()
+    assert deleted is None
