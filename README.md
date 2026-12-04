@@ -54,7 +54,7 @@ docker compose up --build
 docker compose -p cinema_test -f docker-compose-test.yml run --rm web pytest
 ```
 
-![Coverage](https://img.shields.io/badge/coverage-78%25-yellowgreen)
+![Coverage](https://img.shields.io/badge/coverage-93%25-green)
 
 Linter: `ruff check .`
 

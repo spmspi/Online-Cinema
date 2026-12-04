@@ -3,6 +3,7 @@ from fastapi import HTTPException
 from sqlalchemy import select
 from sqlalchemy.orm import selectinload
 
+from database import UserGroupModel
 from src.database import (
     CertificationModel,
     DirectorModel,
@@ -560,3 +561,156 @@ async def test_dependencies_get_cart_for_admin_exception(
     )
     assert cart.user_id == user.id
     assert len(cart.cart_items) == 5
+
+@pytest.mark.asyncio
+async def test_create_movie_except_duplicate(client, db_session):
+    """
+    A test for creating a film that already exists
+    """
+    auth = AuthTestHelper(client, db_session)
+    headers = await auth.get_auth_headers(group_name=UserGroupEnum.ADMIN)
+
+    movie_data = {
+        "name": "New Movie",
+        "year": 2025,
+        "time": 120,
+        "imdb": 4.5,
+        "meta_score": 85.5,
+        "votes": 1000,
+        "description": "An amazing movie.",
+        "price": 500.00,
+        "gross": 1000000.00,
+        "certification": "PG",
+        "genres": ["Action", "Adventure"],
+        "stars": ["John Doe", "Jane Doe"],
+        "directors": ["Christopher Nolan", "Quentin Tarantino"],
+    }
+
+    response = await client.post("/admin/movies/", json=movie_data, headers=headers)
+    assert response.status_code == 201, (
+        f"Expected status code 201, but got {response.status_code}"
+    )
+
+    response = await client.post("/admin/movies/", json=movie_data, headers=headers)
+    assert response.status_code == 409, (
+        f"Expected status code 409, but got {response.status_code}"
+    )
+
+    response_data = response.json()
+    expected_detail = (f"A movie with the name '{movie_data["name"]}', "
+                       f"release date '{movie_data["year"]}', "
+                       f"and {movie_data["time"]} minute already exists.")
+    assert response_data["detail"] == expected_detail, (
+        f"Expected detail message: {expected_detail}, but got: {response_data['detail']}"
+    )
+
+
+@pytest.mark.asyncio
+async def test_create_movie_except(client, db_session):
+    """
+    Test for error in try \ except block
+    """
+    auth = AuthTestHelper(client, db_session)
+    headers = await auth.get_auth_headers(group_name=UserGroupEnum.ADMIN)
+
+    big_string = "1111111111111111111111111111"
+
+    movie_data = {
+        "name": "New Movie",
+        "year": 2025,
+        "time": 120,
+        "imdb": 4.5,
+        "meta_score": 85.5,
+        "votes": f"{big_string}",
+        "description": "An amazing movie.",
+        "price": 500.00,
+        "gross": 1000000.00,
+        "certification": "PG",
+        "genres": ["Action", "Adventure"],
+        "stars": ["John Doe", "Jane Doe"],
+        "directors": ["Christopher Nolan", "Quentin Tarantino"],
+    }
+
+    response = await client.post("/admin/movies/", json=movie_data, headers=headers)
+    assert response.status_code == 400, (
+        f"Expected status code 400, but got {response.status_code}"
+    )
+
+
+
+@pytest.mark.asyncio
+async def test_change_group_for_user_exceptions(client, db_session):
+    """
+    Test the `/admin/group_change/` endpoint for exceptions updating a user group for admin user.
+    """
+    auth = AuthTestHelper(client, db_session)
+    headers = await auth.get_auth_headers(group_name=UserGroupEnum.ADMIN)
+
+    await db_session.rollback()
+
+    new_user = await auth.create_user(
+        email="new_user_email@example.com",
+        password="StroNGPassword@!!123",
+        group_name=UserGroupEnum.USER,
+    )
+
+    data_excp = {
+        "email": "not_user_email@example.com",
+        "role": UserRoleEnum.ADMIN,
+    }
+
+
+    response = await client.post("/admin/group_change/", json=data_excp, headers=headers)
+    assert response.status_code == 404, (
+        f"Expected status code 404, but got {response.status_code}"
+    )
+
+    response_data = response.json()
+    expected_detail = "User not found"
+    assert response_data["detail"] == expected_detail, (
+        f"Expected detail message: {expected_detail}, but got: {response_data['detail']}"
+    )
+
+    data = {
+        "email": "new_user_email@example.com",
+        "role": UserRoleEnum.ADMIN,
+    }
+
+    new_user.is_active = False
+    await db_session.commit()
+    response = await client.post("/admin/group_change/", json=data, headers=headers)
+    assert response.status_code == 400, (
+        f"Expected status code 400, but got {response.status_code}"
+    )
+
+    response_data = response.json()
+    expected_detail = "This account has not been activated."
+    assert response_data["detail"] == expected_detail, (
+        f"Expected detail message: {expected_detail}, but got: {response_data['detail']}"
+    )
+
+    new_user.is_active = True
+    await db_session.commit()
+
+    stmt = select(UserGroupModel).where(UserGroupModel.name == UserGroupEnum.MODERATOR)
+    res = await db_session.execute(stmt)
+    admin_role_ib_db = res.scalar()
+
+    await db_session.delete(admin_role_ib_db)
+    await db_session.commit()
+
+    data_group_not_found = {
+        "email": "new_user_email@example.com",
+        "role": UserRoleEnum.MODERATOR,
+    }
+
+    response = await client.post("/admin/group_change/", json=data_group_not_found, headers=headers)
+    assert response.status_code == 400, (
+        f"Expected status code 400, but got {response.status_code}"
+    )
+
+    response_data = response.json()
+    expected_detail = "Specified group not found."
+    assert response_data["detail"] == expected_detail, (
+        f"Expected detail message: {expected_detail}, but got: {response_data['detail']}"
+    )
