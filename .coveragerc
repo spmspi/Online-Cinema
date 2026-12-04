@@ -1,6 +1,7 @@
 [run]
 source = src
 relative_files = True
+concurrency = greenlet, thread
 omit =
     */__init__.py
     src/tests/*
@@ -11,9 +12,5 @@ omit =
     src/config/*
 
 [report]
-fail_under = 75
+fail_under = 85
 skip_covered = True
-exclude_lines =
-    pragma: no cover
-    if TYPE_CHECKING:
-    raise NotImplementedError

@@ -21,7 +21,7 @@ jobs:
       - name: Run tests
         run: >
           docker compose -p cinema_test -f docker-compose-test.yml
-          run --rm web pytest --cov=src --cov-config=.coveragerc --cov-fail-under=75
+          run --rm web pytest --cov=src --cov-config=.coveragerc --cov-fail-under=85
 
       - name: Cleanup
         if: always()
