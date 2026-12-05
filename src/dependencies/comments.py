@@ -16,7 +16,7 @@ async def get_comment_or_404(
     stmt = (
         select(CommentModel)
         .filter(CommentModel.id == comment_id)
-        .options(selectinload(CommentModel.likes))
+        .options(selectinload(CommentModel.likes).selectinload(CommentModel.user))
     )
     result = await db.execute(stmt)
     parent_comment = result.scalar_one_or_none()

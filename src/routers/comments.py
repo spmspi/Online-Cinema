@@ -4,6 +4,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import joinedload, selectinload
 from starlette import status
 
+from src.dependencies.activity import get_user_activity_ws_manager_http
 from src.database import get_db
 from src.database.models.accounts import UserModel
 from src.database.models.comments import (
@@ -31,6 +32,7 @@ from src.schemas.comments import (
     ResponseSubCommentSchema,
     SubCommetBaseSchema,
 )
+from user_activity.interfaces import UserActivityWebSocketManagerInterface
 
 router = APIRouter(tags=["Comments"])
 
@@ -261,6 +263,7 @@ async def add_sub_comment(
     comment: CommentRequestSchema,
     parent_comment: CommentModel = Depends(get_comment_or_404),
     db: AsyncSession = Depends(get_db),
+    notifications: UserActivityWebSocketManagerInterface = Depends(get_user_activity_ws_manager_http),
     current_user: UserModel = Depends(get_current_user),
 ):
     try:
@@ -273,6 +276,9 @@ async def add_sub_comment(
         db.add(new_sub_comment)
         await db.commit()
         await db.refresh(new_sub_comment)
+        if parent_comment.user_id != current_user.id:
+            await notifications.send_personal_message({"message": f"Response to your comment: {new_sub_comment.text}"},
+                                                   parent_comment.user_id )
         return ResponseSubCommentSchema(
             parent_comment=parent_comment, comments=new_sub_comment.text
         )
@@ -437,6 +443,7 @@ async def get_sub_comment(
 async def add_comment_like(
     request_like: CommentLikeRequestSchema,
     comment_in_db: CommentModel = Depends(get_comment_or_404),
+    notifications: UserActivityWebSocketManagerInterface = Depends(get_user_activity_ws_manager_http),
     db: AsyncSession = Depends(get_db),
     current_user: UserModel = Depends(get_current_user),
 ):
@@ -449,6 +456,12 @@ async def add_comment_like(
         name_relation="comment_id",
     )
 
+    if comment_in_db.user_id != current_user.id:
+        if request_like.is_like:
+            await notifications.send_personal_message({"message": f"{current_user.email} liked your comment"}, comment_in_db.user_id)
+        else:
+            await notifications.send_personal_message({"message": f"{current_user.email} disliked your comment"},
+                                                      comment_in_db.user_id)
     return CommentLikeResponseSchema(
         comment_id=update_like.id,
         like=update_like.likes_count,
@@ -461,6 +474,7 @@ async def add_sub_comment_like(
     request_like: CommentLikeRequestSchema,
     sub_comment_in_db: SubCommentModel = Depends(get_sub_comment_or_404),
     db: AsyncSession = Depends(get_db),
+    notifications: UserActivityWebSocketManagerInterface = Depends(get_user_activity_ws_manager_http),
     current_user: UserModel = Depends(get_current_user),
 ):
     new_sub_like = await logic_like(
@@ -471,6 +485,12 @@ async def add_sub_comment_like(
         like_model=SubCommentLikeModel,
         name_relation="sub_comment_id",
     )
+    if sub_comment_in_db.user_id != current_user.id:
+        if request_like.is_like:
+            await notifications.send_personal_message({"message": f"{current_user.email} liked your comment"},
+                                                      sub_comment_in_db.user_id)
+        else:
+            await notifications.send_personal_message({"message": f"{current_user.email} disliked your comment"},
 
     return CommentLikeResponseSchema(
         comment_id=new_sub_like.id,

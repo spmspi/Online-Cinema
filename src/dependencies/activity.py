@@ -147,3 +147,7 @@ def get_user_activity_service(
         activity_repo=activity_repo,
         jwt_auth_manager=auth_manager,
     )
+
+
+def get_user_activity_ws_manager_http(request: Request) -> UserActivityWebSocketManagerInterface:
+    return request.app.state.ws_manager
