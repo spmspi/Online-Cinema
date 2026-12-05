@@ -4,6 +4,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import joinedload, selectinload
 from starlette import status
 
+from database import StarModel
 from src.database import get_db
 from src.database.models.accounts import UserModel
 from src.database.models.movies import (
@@ -510,3 +511,22 @@ async def get_movie_genre(
         genres_dict[genre.name] = len(genre.movies)
 
     return genres_dict
+
+
+@router.get(
+    "/movies/stars/",
+    status_code=status.HTTP_200_OK,
+    summary="Get all stars",
+    description="a list of stars with the number of films in each stars",
+)
+async def get_movie_genre(
+    db: AsyncSession = Depends(get_db),
+):
+    stmt = select(StarModel).options(selectinload(StarModel.movies))
+    result = await db.execute(stmt)
+    stars = result.scalars().all()
+
+    star_dict = {}
+    for star in stars:
+        star_dict[star.name] = len(star.movies)
+    return star_dict

@@ -427,3 +427,182 @@ async def get_all_payments(
     payments = result.scalars().all()
     payments_list = [PaymentsSchema.model_validate(payment) for payment in payments]
     return PaymentListsSchema(payments=payments_list)
+
+@router.post("/stars/", status_code=status.HTTP_201_CREATED, response_model=MessageResponseSchema,
+            summary="Add star to movie",
+            description="Add star to movie",
+            responses={
+        401: {"description": "Unauthorized - Missing or invalid access token."},
+        403: {"description": "Forbidden - Admin permissions required."},
+        409: {"description": "Condlict - Such an actor already exists"}}
+
+)
+async def add_star(name: str, db: AsyncSession = Depends(get_db)):
+    name = name.strip().capitalize()
+    stmt = select(StarModel).where(StarModel.name == name)
+    result = await db.execute(stmt)
+    instance = result.scalars().first()
+    if instance:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Such an actor already exists",
+        )
+    await get_or_create(db, StarModel, name)
+    return {"message": "Actor successfully added"}
+
+@router.post("/genres/",
+            status_code=status.HTTP_201_CREATED,
+            response_model=MessageResponseSchema,
+            summary="Add genre to movie",
+            description="Add genre to movie",
+            responses={
+        401: {"description": "Unauthorized - Missing or invalid access token."},
+        403: {"description": "Forbidden - Admin permissions required."},
+        409: {"description": "Condlict - Such an genre already exists"}}
+             )
+async def add_genre(
+        name: str,
+        db: AsyncSession = Depends(get_db),
+):
+    name = name.strip().capitalize()
+    stmt = select(GenreModel).where(GenreModel.name == name)
+    result = await db.execute(stmt)
+    instance = result.scalars().first()
+    if instance:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Such an genre already exists",
+        )
+    await get_or_create(db, GenreModel, name)
+    return {"message": "Genre successfully added"}
+
+@router.delete(
+    "/genres/",
+    status_code=status.HTTP_200_OK,
+    response_model=MessageResponseSchema,
+    summary="Remove genre",
+    description="Remove a genre using either `genre_id` or `name`.",
+    responses={
+        401: {"description": "Unauthorized - Missing or invalid access token."},
+        403: {"description": "Forbidden - Admin permissions required."},
+        404: {"description": "Genre not found"},
+        409: {"description": "Genre is the only genre for one or more movies"},
+    },
+)
+async def remove_genre(
+    genre_id: int | None = None,
+    name: str | None = None,
+    db: AsyncSession = Depends(get_db),
+
+):
+    if genre_id is None and not name:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Provide either genre_id or name.",
+        )
+    if genre_id is not None and name is not None:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Provide only one of genre_id or name, not both.",
+        )
+
+    if genre_id is not None:
+        stmt = select(GenreModel).where(GenreModel.id == genre_id)
+    else:
+        name = name.strip().capitalize()
+        stmt = select(GenreModel).where(GenreModel.name == name)
+
+    result = await db.execute(stmt)
+    genre = result.scalar_one_or_none()
+    if not genre:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Genre not found",
+        )
+
+    stmt = (
+        select(MovieModel)
+        .options(selectinload(MovieModel.genres))
+        .where(MovieModel.genres.any(GenreModel.id == genre.id))
+    )
+    result = await db.execute(stmt)
+    movies = result.scalars().all()
+
+    for movie in movies:
+        if len(movie.genres) <= 1:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail=(
+                    "A film must have at least one genre; if you wish to delete it, "
+                    "please first add a valid genre for the film."
+                ),
+            )
+
+    await db.delete(genre)
+    await db.commit()
+    return {"message": "Genre successfully removed"}
+
+@router.delete(
+    "/stars/",
+    status_code=status.HTTP_200_OK,
+    response_model=MessageResponseSchema,
+    summary="Remove star by ID or name",
+    description="Remove a star using either `star_id` or `name`.",
+    responses={
+        400: {"description": "Provide either `star_id` or `name` (not neither or both)."},
+        401: {"description": "Unauthorized - Missing or invalid access token."},
+        403: {"description": "Forbidden - Admin permissions required."},
+        404: {"description": "Star not found"},
+        409: {"description": "Star is the only star for one or more movies"},
+    },
+)
+async def remove_star(
+    star_id: int | None = None,
+    name: str | None = None,
+    db: AsyncSession = Depends(get_db),
+):
+    if star_id is None and not name:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Provide either star_id or name.",
+        )
+    if star_id is not None and name is not None:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Provide only one of star_id or name, not both.",
+        )
+
+    if star_id is not None:
+        stmt = select(StarModel).where(StarModel.id == star_id)
+    else:
+        name = name.strip().capitalize()
+        stmt = select(StarModel).where(StarModel.name == name)
+
+    result = await db.execute(stmt)
+    star = result.scalar_one_or_none()
+    if not star:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Star not found",
+        )
+
+    stmt = (
+        select(MovieModel)
+        .options(selectinload(MovieModel.stars))
+        .where(MovieModel.stars.any(StarModel.id == star.id))
+    )
+    result = await db.execute(stmt)
+    movies = result.scalars().all()
+
+    for movie in movies:
+        if len(movie.stars) <= 1:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail=(
+                    "A film must have at least one star; if you wish to delete it, "
+                    "please first add a valid star for the film."
+                ),
+            )
+    await db.delete(star)
+    await db.commit()
+    return {"message": "Star successfully removed"}
