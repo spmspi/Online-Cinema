@@ -490,7 +490,7 @@ async def add_sub_comment_like(
             await notifications.send_personal_message({"message": f"{current_user.email} liked your comment"},
                                                       sub_comment_in_db.user_id)
         else:
-            await notifications.send_personal_message({"message": f"{current_user.email} disliked your comment"},
+            await notifications.send_personal_message({"message": f"{current_user.email} disliked your comment"}, sub_comment_in_db.user_id)
 
     return CommentLikeResponseSchema(
         comment_id=new_sub_like.id,
