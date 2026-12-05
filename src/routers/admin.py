@@ -5,6 +5,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import joinedload, selectinload
 from starlette import status
 
+from database.models.cart import CartItemModel
 from src.database import get_db
 from src.database.models.accounts import UserGroupModel, UserModel
 from src.database.models.cart import CartModel
@@ -128,7 +129,7 @@ async def create_movie(
     "/movies/{movie_id}/",
     summary="Delete Movie",
     description="Delete a movie unless it belongs to an order with status PENDING or PAID.",
-    status_code=status.HTTP_204_NO_CONTENT,
+    status_code=status.HTTP_200_OK,
     responses={
         401: {"description": "Unauthorized - Missing or invalid access token."},
         404: {
@@ -153,13 +154,14 @@ async def create_movie(
 )
 async def delete_movie(
     movie_id: int,
+    confirmation: bool = False,
     db: AsyncSession = Depends(get_db),
 ):
     stmt = (
         select(MovieModel)
         .where(MovieModel.id == movie_id)
         .options(
-            selectinload(MovieModel.order_items).selectinload(OrderItemModel.order)
+            selectinload(MovieModel.order_items).selectinload(OrderItemModel.order).selectinload(MovieModel.cart_items).selectinload(CartItemModel.cart).selectinload(CartModel.user)
         )
     )
     result = await db.execute(stmt)
@@ -177,6 +179,23 @@ async def delete_movie(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail=f"The film cannot be deleted because it is part of an order with a status of '{order.status.name}'.",
             )
+
+    users_in_cart = []
+
+    for item in movie.cart_items:
+        cart = item.cart
+        user = cart.user if cart else None
+        if user and user.id:
+            users_in_cart.append({"id": user.id, "email": user.email})
+
+    if users_in_cart and not confirmation:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail={
+                "message": "The film cannot be deleted because it is currently in users' carts."
+                           "If you really want to delete the film, add it to the request 'confirmation = True'.",
+                "users": users_in_cart,
+            },
 
     await db.delete(movie)
     await db.commit()

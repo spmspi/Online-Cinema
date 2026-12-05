@@ -156,6 +156,9 @@ class MovieModel(Base):
     order_items: Mapped[list["OrderItemModel"]] = relationship(
         "OrderItemModel", back_populates="movie"
     )
+    cart_items: Mapped[list["CartItemModel"]] = relationship(
+        "CartItemModel", back_populates="cart_items"
+    )
 
     @classmethod
     def default_order_by(cls):
