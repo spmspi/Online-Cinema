@@ -1,11 +1,11 @@
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Body
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import joinedload, selectinload
 from starlette import status
 
-from database.models.cart import CartItemModel
+from src.database.models.cart import CartItemModel
 from src.database import get_db
 from src.database.models.accounts import UserGroupModel, UserModel
 from src.database.models.cart import CartModel
@@ -124,7 +124,6 @@ async def create_movie(
         await db.rollback()
         raise HTTPException(status_code=400, detail=f"{e}")
 
-
 @router.delete(
     "/movies/{movie_id}/",
     summary="Delete Movie",
@@ -141,7 +140,7 @@ async def create_movie(
             },
         },
         400: {
-            "description": "Bad Request - Movie is part of an active order.",
+            "description": "Bad Request - Movie is part of an active order or in user carts.",
             "content": {
                 "application/json": {
                     "example": {
@@ -161,7 +160,7 @@ async def delete_movie(
         select(MovieModel)
         .where(MovieModel.id == movie_id)
         .options(
-            selectinload(MovieModel.order_items).selectinload(OrderItemModel.order).selectinload(MovieModel.cart_items).selectinload(CartItemModel.cart).selectinload(CartModel.user)
+            selectinload(MovieModel.order_items).selectinload(OrderItemModel.order)
         )
     )
     result = await db.execute(stmt)
@@ -169,7 +168,8 @@ async def delete_movie(
 
     if not movie:
         raise HTTPException(
-            status_code=404, detail="Movie with the given ID was not found."
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Movie with the given ID was not found.",
         )
 
     for item in movie.order_items:
@@ -180,28 +180,39 @@ async def delete_movie(
                 detail=f"The film cannot be deleted because it is part of an order with a status of '{order.status.name}'.",
             )
 
-    users_in_cart = []
+    stmt = (
+        select(CartItemModel)
+        .where(CartItemModel.movie_id == movie.id)
+        .options(selectinload(CartItemModel.cart).selectinload(CartModel.user))
+    )
+    result = await db.execute(stmt)
+    cart_items = result.scalars().all()
 
-    for item in movie.cart_items:
-        cart = item.cart
-        user = cart.user if cart else None
-        if user and user.id:
+    users_in_cart = []
+    seen_user_id = set()
+
+    for item in cart_items:
+        user = item.cart.user if item.cart else None
+        if user and user.id not in seen_user_id:
+            seen_user_id.add(user.id)
             users_in_cart.append({"id": user.id, "email": user.email})
 
     if users_in_cart and not confirmation:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail={
-                "message": "The film cannot be deleted because it is currently in users' carts."
-                           "If you really want to delete the film, add it to the request 'confirmation = True'.",
+                "message": (
+                    "The film cannot be deleted because it is currently in users' carts. "
+                    "If you really want to delete the film, add it to the request 'confirmation = True'."
+                ),
                 "users": users_in_cart,
             },
+        )
 
     await db.delete(movie)
     await db.commit()
 
     return {"detail": "Movie deleted successfully."}
-
 
 @router.patch(
     "/movies/{movie_id}/",

@@ -157,7 +157,7 @@ class MovieModel(Base):
         "OrderItemModel", back_populates="movie"
     )
     cart_items: Mapped[list["CartItemModel"]] = relationship(
-        "CartItemModel", back_populates="cart_items"
+        "CartItemModel", back_populates="movie", cascade="all, delete-orphan"
     )
 
     @classmethod

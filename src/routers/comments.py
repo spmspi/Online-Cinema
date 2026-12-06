@@ -32,7 +32,7 @@ from src.schemas.comments import (
     ResponseSubCommentSchema,
     SubCommetBaseSchema,
 )
-from user_activity.interfaces import UserActivityWebSocketManagerInterface
+from src.user_activity.interfaces import UserActivityWebSocketManagerInterface
 
 router = APIRouter(tags=["Comments"])
 

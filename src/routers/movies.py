@@ -4,7 +4,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import joinedload, selectinload
 from starlette import status
 
-from database import StarModel
+from src.database import StarModel
 from src.database import get_db
 from src.database.models.accounts import UserModel
 from src.database.models.movies import (

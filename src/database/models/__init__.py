@@ -1,5 +1,7 @@
 import os
 
+from src.database.models.cart import CartModel
+
 from src.database.models.accounts import (
     ActivationTokenModel,
     PasswordResetTokenModel,
