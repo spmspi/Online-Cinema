@@ -6,7 +6,7 @@ from sqlalchemy.orm import selectinload
 from src.database import get_db
 from src.database.models.comments import (
     CommentModel,
-    SubCommentModel, CommentLikeModel,
+    SubCommentModel,
 )
 
 

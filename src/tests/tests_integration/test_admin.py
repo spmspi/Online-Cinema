@@ -766,3 +766,59 @@ async def test_change_group_for_user_exceptions(client, db_session):
     assert response_data["detail"] == expected_detail, (
         f"Expected detail message: {expected_detail}, but got: {response_data['detail']}"
     )
+
+@pytest.mark.asyncio
+async def test_create_genre_and_excep(client, db_session, seed_database):
+    auth = AuthTestHelper(client, db_session)
+    headers = await auth.get_auth_headers(group_name=UserGroupEnum.ADMIN)
+    payload = {
+        "name": "New Genre",
+    }
+    response = await client.post("/admin/genres/", headers=headers, params=payload)
+    assert response.status_code == 201, (
+        f"Expected status code 201, but got {response.status_code}"
+    )
+    response_data = response.json()
+    expected_detail = "Genre successfully added"
+    assert response_data["message"] == expected_detail, (
+        f"Expected detail message: {expected_detail}, but got: {response_data['detail']}"
+    )
+
+    response = await client.post("/admin/genres/", headers=headers, params=payload)
+    assert response.status_code == 409, (
+        f"Expected status code 409, but got {response.status_code}"
+    )
+    response_data = response.json()
+    expected_detail = "Such an genre already exists"
+    assert response_data["detail"] == expected_detail, (
+        f"Expected detail message: {expected_detail}, but got: {response_data['message']}"
+    )
+
+
+
+@pytest.mark.asyncio
+async def test_create_stars_and_excep(client, db_session, seed_database):
+    auth = AuthTestHelper(client, db_session)
+    headers = await auth.get_auth_headers(group_name=UserGroupEnum.ADMIN)
+    payload = {
+        "name": "new star",
+    }
+    response = await client.post("/admin/stars/", headers=headers, params=payload)
+    assert response.status_code == 201, (
+        f"Expected status code 201, but got {response.status_code}"
+    )
+    response_data = response.json()
+    expected_detail = "Star successfully added"
+    assert response_data["message"] == expected_detail, (
+        f"Expected detail message: {expected_detail}, but got: {response_data['message']}"
+    )
+
+    response = await client.post("/admin/stars/", headers=headers, params=payload)
+    assert response.status_code == 409, (
+        f"Expected status code 409, but got {response.status_code}"
+    )
+    response_data = response.json()
+    expected_detail = "Such an star already exists"
+    assert response_data["detail"] == expected_detail, (
+        f"Expected detail message: {expected_detail}, but got: {response_data['detail']}"
+    )

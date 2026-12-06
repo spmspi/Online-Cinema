@@ -5,15 +5,17 @@ from fastapi import HTTPException
 from sqlalchemy import func, select
 from sqlalchemy.orm import joinedload, selectinload
 
-from database import GenreModel, MovieLikeModel
-from dependencies.movies import get_movie_or_404, get_or_create, logic_like
 from src.database import (
+    CertificationModel,
     DirectorModel,
+    GenreModel,
+    MovieLikeModel,
     MovieModel,
     StarModel,
     UserGroupEnum,
     UserModel,
 )
+from src.dependencies.movies import get_movie_or_404, get_or_create, logic_like
 from tests.service_tests import AuthTestHelper
 
 
@@ -1104,3 +1106,116 @@ async def test_logic_like_all_transitions(client, db_session, seed_database):
         )
     ).scalar_one_or_none()
     assert deleted is None
+
+
+@pytest.mark.asyncio
+async def test_get_movie_genres_empty(client, db_session):
+    response = await client.get("/movies/genres/")
+    assert response.status_code == 200, (
+        f"Expected status code 200, but got {response.status_code}"
+    )
+    assert response.json() == {}, f"An empty dict was expected, but received: {response.json()}"
+
+
+@pytest.mark.asyncio
+async def test_get_movie_genres_with_movies(client, db_session):
+    action = GenreModel(name="Action")
+    drama = GenreModel(name="Drama")
+    empty_genre = GenreModel(name="Documentary")
+    cert = CertificationModel(name="PG-13")
+    db_session.add(cert)
+    await db_session.flush()
+
+    movie_1 = MovieModel(
+        name="Movie 1",
+        year=2024,
+        time=120,
+        imdb=8.0,
+        gross=5,
+        votes=100,
+        price=9.99,
+        meta_score=2,
+        description="New movie",
+        certification=cert,
+        genres=[action, drama],
+    )
+    movie_2 = MovieModel(
+        name="Movie 2",
+        year=2025,
+        time=110,
+        imdb=7.5,
+        gross=5,
+        votes=50,
+        price=7.99,
+        meta_score=2,
+        description="New movie",
+        certification=cert,
+        genres=[action],
+    )
+
+    db_session.add_all([action, drama, empty_genre, movie_1, movie_2])
+    await db_session.commit()
+
+    response = await client.get("/movies/genres/")
+    assert response.status_code == 200, (
+        f"Expected status code 200, but got {response.status_code}"
+    )
+    assert response.json() == {
+        "Action": 2,
+        "Drama": 1,
+        "Documentary": 0,
+    } , (
+        f"expected a dictionary with 3 elements, but received {response.json()}"
+    )
+
+
+@pytest.mark.asyncio
+async def test_get_movie_stars_with_movies(client, db_session,):
+    star_a = StarModel(name="Actor A")
+    star_b = StarModel(name="Actor B")
+    star_c = StarModel(name="Actor C")
+    cert = CertificationModel(name="PG-13")
+    db_session.add(cert)
+    await db_session.flush()
+
+    movie_1 = MovieModel(
+        name="Movie 1",
+        year=2024,
+        time=120,
+        imdb=8.0,
+        gross=5,
+        votes=100,
+        price=9.99,
+        meta_score=2,
+        description="New movie",
+        certification=cert,
+        stars=[star_a, star_b],
+    )
+    movie_2 = MovieModel(
+        name="Movie 2",
+        year=2025,
+        time=110,
+        imdb=7.5,
+        gross=5,
+        votes=50,
+        price=7.99,
+        meta_score=2,
+        description="New movie",
+        certification=cert,
+        stars=[star_a],
+    )
+
+    db_session.add_all([star_a, star_b, star_c, movie_1, movie_2])
+    await db_session.commit()
+
+    response = await client.get("/movies/stars/")
+    assert response.status_code == 200, (
+        f"Expected status code 200, but got {response.status_code}"
+    )
+    assert response.json() == {
+        "Actor A": 2,
+        "Actor B": 1,
+        "Actor C": 0,
+    } , (
+        f"expected a dictionary with 3 elements, but received {response.json()}"
+    )

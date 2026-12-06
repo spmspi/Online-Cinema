@@ -1,14 +1,13 @@
-from fastapi import APIRouter, Depends, HTTPException, Body
+from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import joinedload, selectinload
 from starlette import status
 
-from src.database.models.cart import CartItemModel
 from src.database import get_db
 from src.database.models.accounts import UserGroupModel, UserModel
-from src.database.models.cart import CartModel
+from src.database.models.cart import CartItemModel, CartModel
 from src.database.models.movies import (
     CertificationModel,
     DirectorModel,
@@ -464,7 +463,7 @@ async def get_all_payments(
             responses={
         401: {"description": "Unauthorized - Missing or invalid access token."},
         403: {"description": "Forbidden - Admin permissions required."},
-        409: {"description": "Condlict - Such an actor already exists"}}
+        409: {"description": "Condlict - Such an star already exists"}}
 
 )
 async def add_star(name: str, db: AsyncSession = Depends(get_db)):
@@ -475,10 +474,11 @@ async def add_star(name: str, db: AsyncSession = Depends(get_db)):
     if instance:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
-            detail="Such an actor already exists",
+            detail="Such an star already exists",
         )
     await get_or_create(db, StarModel, name)
-    return {"message": "Actor successfully added"}
+    await db.commit()
+    return {"message": "Star successfully added"}
 
 @router.post("/genres/",
             status_code=status.HTTP_201_CREATED,
@@ -504,6 +504,7 @@ async def add_genre(
             detail="Such an genre already exists",
         )
     await get_or_create(db, GenreModel, name)
+    await db.commit()
     return {"message": "Genre successfully added"}
 
 @router.delete(

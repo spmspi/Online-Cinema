@@ -672,7 +672,7 @@ async def refresh_link_activation(
             detail="An error occurred while refreshing activation token.",
         ) from e
 
-    activation_link = f"http://127.0.0.1/accounts/activate/"
+    activation_link = "http://127.0.0.1/accounts/activate/"
     await email_sender.send_activation_email(current_user.email, activation_link)
 
     return {"detail": "Activation link has been sent."}

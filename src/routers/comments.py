@@ -4,7 +4,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import joinedload, selectinload
 from starlette import status
 
-from src.dependencies.activity import get_user_activity_ws_manager_http
 from src.database import get_db
 from src.database.models.accounts import UserModel
 from src.database.models.comments import (
@@ -14,6 +13,7 @@ from src.database.models.comments import (
     SubCommentModel,
 )
 from src.database.models.movies import MovieModel
+from src.dependencies.activity import get_user_activity_ws_manager_http
 from src.dependencies.comments import get_comment_or_404, get_sub_comment_or_404
 from src.dependencies.movies import (
     Pagination,
