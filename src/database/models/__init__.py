@@ -10,6 +10,7 @@ from src.database.models.accounts import (
     UserProfileModel,
 )
 from src.database.models.base import Base
+from src.database.models.cart import CartModel
 from src.database.models.movies import (
     CertificationModel,
     DirectorModel,

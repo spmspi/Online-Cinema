@@ -96,5 +96,5 @@ src/
 
 # Live Demo
 
--   API docs: http:///docs
+-   API docs: http://35.156.153.28/docs#/
 -   Demo access : "cinema_user" / `162534`

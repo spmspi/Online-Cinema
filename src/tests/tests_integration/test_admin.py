@@ -105,8 +105,8 @@ async def test_delete_movie_success(client, db_session, seed_database):
     movie_id = movie.id
 
     response = await client.delete(f"/admin/movies/{movie_id}/", headers=headers)
-    assert response.status_code == 204, (
-        f"Expected status code 204, but got {response.status_code}"
+    assert response.status_code == 200, (
+        f"Expected status code 200, but got {response.status_code}"
     )
 
     stmt_check = select(MovieModel).where(MovieModel.id == movie_id)
@@ -159,6 +159,58 @@ async def test_delete_movie_no_permissions(client, db_session, seed_database):
     result_check = await db_session.execute(stmt_check)
     deleted_movie = result_check.scalars().first()
     assert deleted_movie is not None, f"Movie with ID {movie_id} deleted."
+
+@pytest.mark.asyncio
+async def test_delete_movie_in_cart_error(client, db_session, seed_database, seed_cart_movies):
+    auth = AuthTestHelper(client, db_session)
+    headers = await auth.get_auth_headers(group_name=UserGroupEnum.ADMIN)
+
+    new_user_headers = await auth.get_auth_headers(email="new_user@example.com", group_name=UserGroupEnum.USER)
+    new_user = await auth.get_user(email="new_user@example.com")
+    await seed_cart_movies(headers=new_user_headers, count=5)
+    stmt = select(MovieModel).limit(1)
+    result = await db_session.execute(stmt)
+    movie = result.scalars().first()
+    assert movie is not None, "No movies found in the database to delete."
+
+    movie_id = movie.id
+
+    response = await client.delete(f"/admin/movies/{movie_id}/", headers=headers)
+    assert response.status_code == 400, (
+        f"Expected status code 400, but got {response.status_code}"
+    )
+
+    response_data = response.json()
+    expected_detail = {
+                "message": (
+                    "The film cannot be deleted because it is currently in users' carts. "
+                    "If you really want to delete the film, add it to the request 'confirmation = True'."
+                ),
+                "users": [{"id": new_user.id, "email": new_user.email}]
+            }
+    assert response_data["detail"] == expected_detail, (
+        f"Expected detail message: {expected_detail}, but got: {response_data['detail']}"
+    )
+
+
+
+@pytest.mark.asyncio
+async def test_delete_movie_in_cart_confirmation(client, db_session, seed_database, seed_cart_movies):
+    auth = AuthTestHelper(client, db_session)
+    headers = await auth.get_auth_headers(group_name=UserGroupEnum.ADMIN)
+    new_user_headers = await auth.get_auth_headers(email="new_user@example.com", group_name=UserGroupEnum.USER)
+    await seed_cart_movies(headers=new_user_headers, count=5)
+    stmt = select(MovieModel).limit(1)
+    result = await db_session.execute(stmt)
+    movie = result.scalars().first()
+    assert movie is not None, "No movies found in the database to delete."
+    movie_id = movie.id
+
+    response = await client.delete(f"/admin/movies/{movie_id}/?confirmation=True", headers=headers)
+    assert response.status_code == 200, (
+        f"Expected status code 200, but got {response.status_code}"
+    )
+
 
 
 @pytest.mark.asyncio
@@ -608,7 +660,7 @@ async def test_create_movie_except_duplicate(client, db_session):
 @pytest.mark.asyncio
 async def test_create_movie_except(client, db_session):
     """
-    Test for error in try \ except block
+    Test for error in try - except block
     """
     auth = AuthTestHelper(client, db_session)
     headers = await auth.get_auth_headers(group_name=UserGroupEnum.ADMIN)
@@ -711,6 +763,62 @@ async def test_change_group_for_user_exceptions(client, db_session):
 
     response_data = response.json()
     expected_detail = "Specified group not found."
+    assert response_data["detail"] == expected_detail, (
+        f"Expected detail message: {expected_detail}, but got: {response_data['detail']}"
+    )
+
+@pytest.mark.asyncio
+async def test_create_genre_and_excep(client, db_session, seed_database):
+    auth = AuthTestHelper(client, db_session)
+    headers = await auth.get_auth_headers(group_name=UserGroupEnum.ADMIN)
+    payload = {
+        "name": "New Genre",
+    }
+    response = await client.post("/admin/genres/", headers=headers, params=payload)
+    assert response.status_code == 201, (
+        f"Expected status code 201, but got {response.status_code}"
+    )
+    response_data = response.json()
+    expected_detail = "Genre successfully added"
+    assert response_data["message"] == expected_detail, (
+        f"Expected detail message: {expected_detail}, but got: {response_data['detail']}"
+    )
+
+    response = await client.post("/admin/genres/", headers=headers, params=payload)
+    assert response.status_code == 409, (
+        f"Expected status code 409, but got {response.status_code}"
+    )
+    response_data = response.json()
+    expected_detail = "Such an genre already exists"
+    assert response_data["detail"] == expected_detail, (
+        f"Expected detail message: {expected_detail}, but got: {response_data['message']}"
+    )
+
+
+
+@pytest.mark.asyncio
+async def test_create_stars_and_excep(client, db_session, seed_database):
+    auth = AuthTestHelper(client, db_session)
+    headers = await auth.get_auth_headers(group_name=UserGroupEnum.ADMIN)
+    payload = {
+        "name": "new star",
+    }
+    response = await client.post("/admin/stars/", headers=headers, params=payload)
+    assert response.status_code == 201, (
+        f"Expected status code 201, but got {response.status_code}"
+    )
+    response_data = response.json()
+    expected_detail = "Star successfully added"
+    assert response_data["message"] == expected_detail, (
+        f"Expected detail message: {expected_detail}, but got: {response_data['message']}"
+    )
+
+    response = await client.post("/admin/stars/", headers=headers, params=payload)
+    assert response.status_code == 409, (
+        f"Expected status code 409, but got {response.status_code}"
+    )
+    response_data = response.json()
+    expected_detail = "Such an star already exists"
     assert response_data["detail"] == expected_detail, (
         f"Expected detail message: {expected_detail}, but got: {response_data['detail']}"
     )

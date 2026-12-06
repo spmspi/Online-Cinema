@@ -86,9 +86,7 @@ class UserModel(Base):
         "MovieModel",
         secondary=FavoriteMovie,
     )
-    cart: Mapped[Optional["CartModel"]] = relationship(
-        "CartModel", back_populates="user", cascade="all, delete-orphan"
-    )
+    cart: Mapped["CartModel"] = relationship("CartModel", back_populates="user")
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )

@@ -1,5 +1,5 @@
 import uuid
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timezone
 from typing import cast
 
 from fastapi import APIRouter, Depends, HTTPException, status
@@ -590,3 +590,89 @@ async def refresh_access_token(
     new_access_token = jwt_manager.create_access_token({"user_id": user_id})
 
     return TokenRefreshResponseSchema(access_token=new_access_token)
+
+@router.post(
+    "/refresh_link_activation/",
+    summary="Refresh Activation Link",
+    description="Reissue an activation token and send a new activation link to the current user's email.",
+    status_code=status.HTTP_200_OK,
+    responses={
+        200: {
+            "description": "OK - A new activation link has been sent.",
+            "content": {
+                "application/json": {
+                    "example": {"detail": "Activation link has been sent."}
+                }
+            },
+        },
+        400: {
+            "description": "Bad Request - Account is already activated or the current activation link is still valid.",
+            "content": {
+                "application/json": {
+                    "examples": {
+                        "already_activated": {
+                            "value": {"detail": "Account is already activated."}
+                        },
+                        "still_valid": {
+                            "value": {"detail": "Activation link is still valid."}
+                        },
+                    }
+                }
+            },
+        },
+        500: {
+            "description": "Internal Server Error - Database error while refreshing the activation token.",
+            "content": {
+                "application/json": {
+                    "example": {
+                        "detail": "An error occurred while refreshing activation token."
+                    }
+                }
+            },
+        },
+    },
+)
+async def refresh_link_activation(
+    current_user: UserModel = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+    email_sender: EmailSenderInterface = Depends(get_accounts_email_notificator),
+):
+    if current_user.is_active:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Account is already activated.",
+        )
+
+    try:
+        stmt = select(ActivationTokenModel).where(
+            ActivationTokenModel.user_id == current_user.id
+        )
+        result = await db.execute(stmt)
+        token = result.scalars().first()
+
+        if token and token.expires_at > datetime.now(timezone.utc):
+            raise HTTPException(status_code=400, detail="Activation link is still valid.")
+
+        if token:
+            await db.execute(
+                delete(ActivationTokenModel).where(
+                    ActivationTokenModel.user_id == current_user.id
+                )
+            )
+
+        new_token = ActivationTokenModel(
+            user_id=current_user.id,)
+        db.add(new_token)
+        await db.commit()
+        await db.refresh(new_token)
+    except SQLAlchemyError as e:
+        await db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="An error occurred while refreshing activation token.",
+        ) from e
+
+    activation_link = "http://127.0.0.1/accounts/activate/"
+    await email_sender.send_activation_email(current_user.email, activation_link)
+
+    return {"detail": "Activation link has been sent."}
