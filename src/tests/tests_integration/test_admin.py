@@ -656,40 +656,6 @@ async def test_create_movie_except_duplicate(client, db_session):
         f"Expected detail message: {expected_detail}, but got: {response_data['detail']}"
     )
 
-
-@pytest.mark.asyncio
-async def test_create_movie_except(client, db_session):
-    """
-    Test for error in try - except block
-    """
-    auth = AuthTestHelper(client, db_session)
-    headers = await auth.get_auth_headers(group_name=UserGroupEnum.ADMIN)
-
-    big_string = "1111111111111111111111111111"
-
-    movie_data = {
-        "name": "New Movie",
-        "year": 2025,
-        "time": 120,
-        "imdb": 4.5,
-        "meta_score": 85.5,
-        "votes": f"{big_string}",
-        "description": "An amazing movie.",
-        "price": 500.00,
-        "gross": 1000000.00,
-        "certification": "PG",
-        "genres": ["Action", "Adventure"],
-        "stars": ["John Doe", "Jane Doe"],
-        "directors": ["Christopher Nolan", "Quentin Tarantino"],
-    }
-
-    response = await client.post("/admin/movies/", json=movie_data, headers=headers)
-    assert response.status_code == 400, (
-        f"Expected status code 400, but got {response.status_code}"
-    )
-
-
-
 @pytest.mark.asyncio
 async def test_change_group_for_user_exceptions(client, db_session):
     """
@@ -822,3 +788,89 @@ async def test_create_stars_and_excep(client, db_session, seed_database):
     assert response_data["detail"] == expected_detail, (
         f"Expected detail message: {expected_detail}, but got: {response_data['detail']}"
     )
+
+
+@pytest.mark.asyncio
+async def test_delete_movie_stars_with_movies(client, db_session):
+    auth = AuthTestHelper(client, db_session)
+    headers = await auth.get_auth_headers(group_name=UserGroupEnum.ADMIN)
+
+    star_a = StarModel(name="Actor A")
+    star_b = StarModel(name="Actor B")
+    star_c = StarModel(name="Actor C")
+    cert = CertificationModel(name="PG-13")
+    db_session.add(cert)
+    await db_session.flush()
+
+    movie_1 = MovieModel(
+        name="Movie 1",
+        year=2024,
+        time=120,
+        imdb=8.0,
+        gross=5,
+        votes=100,
+        price=9.99,
+        meta_score=2,
+        description="New movie",
+        certification=cert,
+        stars=[star_a, star_b],
+    )
+    movie_2 = MovieModel(
+        name="Movie 2",
+        year=2025,
+        time=110,
+        imdb=7.5,
+        gross=5,
+        votes=50,
+        price=7.99,
+        meta_score=2,
+        description="New movie",
+        certification=cert,
+        stars=[star_a],
+    )
+
+    db_session.add_all([star_a, star_b, star_c, movie_1, movie_2])
+    await db_session.commit()
+
+    response = await client.get("/movies/stars/")
+    assert response.status_code == 200, (
+        f"Expected status code 200, but got {response.status_code}"
+    )
+    assert response.json() == {
+        "Actor A": 2,
+        "Actor B": 1,
+        "Actor C": 0,
+    }, (
+        f"expected a dictionary with 3 elements, but received {response.json()}"
+    )
+
+    response = await client.delete("/movies/stars/?star_id=1", headers=headers)
+    assert response.status_code == 200, (
+        f"Expected status code 200, but got {response.status_code}"
+    )
+
+    assert response.json() == {
+        "Actor A": 1,
+        "Actor B": 1,
+        "Actor C": 0,
+    }, "more or fewer objects were returned after deletion star"
+
+    response = await client.delete("/movies/stars/?star_id=1", headers=headers)
+    assert response.status_code == 400, (
+        f"Expected status code 400, but got {response.status_code}"
+    )
+
+    assert response.json() == {
+        "Actor A": 1,
+        "Actor B": 1,
+        "Actor C": 0,
+    }, "the number of actors was not supposed to change"
+
+    response_data = response.json()
+
+    expected_detail = ("A film must have at least one star; if you wish to delete it, "
+    "please first add a valid star for the film.")
+    assert response_data["detail"] == expected_detail, (
+        f"Expected detail message: {expected_detail}, but got: {response_data['detail']}"
+    )
+

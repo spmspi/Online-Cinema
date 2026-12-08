@@ -6,7 +6,7 @@ REST API for an online cinema platform: includes a film catalog, shopping cart, 
 
 ## Features
 
--   User registration, email activation, JWT authentication, and role-based access (`user` / `admin` / `moderator`)
+-   User registration, email activation, JWT authentication, and role-based access (`user` / `admin` )
 -   Movie catalog with search, sorting, favorites, ratings, and comments
 -   Shopping cart and order management
 -   Payments via Stripe Checkout, webhooks, and refunds

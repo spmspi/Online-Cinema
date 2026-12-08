@@ -43,7 +43,6 @@ async def get_current_user(
     except BaseSecurityError:
         raise HTTPException(status_code=403, detail="Insufficient permissions")
 
-
 async def get_user_group(
     current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)
 ):

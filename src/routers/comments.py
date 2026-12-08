@@ -96,23 +96,21 @@ async def add_movie_comment(
     db: AsyncSession = Depends(get_db),
     current_user: UserModel = Depends(get_current_user),
 ):
-    try:
-        new_comment = CommentModel(
-            text=comment.text, user_id=current_user.id, movie_id=movie.id
-        )
-        db.add(new_comment)
-        await db.commit()
-        await db.refresh(new_comment)
+    new_comment = CommentModel(
+        text=comment.text, user_id=current_user.id, movie_id=movie.id
+    )
+    db.add(new_comment)
+    await db.commit()
+    await db.refresh(new_comment)
 
-        return CommentResponseSchema(
-            id=new_comment.id,
-            movie_id=movie.id,
-            user_id=current_user.id,
-            text=new_comment.text,
-            created_at=new_comment.created_at,
-        )
-    except Exception as e:
-        raise HTTPException(status_code=404, detail=f"something went wrong {e}")
+    return CommentResponseSchema(
+        id=new_comment.id,
+        movie_id=movie.id,
+        user_id=current_user.id,
+        text=new_comment.text,
+        created_at=new_comment.created_at,
+    )
+
 
 
 @router.get(
@@ -266,24 +264,21 @@ async def add_sub_comment(
     notifications: UserActivityWebSocketManagerInterface = Depends(get_user_activity_ws_manager_http),
     current_user: UserModel = Depends(get_current_user),
 ):
-    try:
-        new_sub_comment = SubCommentModel(
-            user_id=current_user.id,
-            text=comment.text,
-            comment_id=parent_comment.id,
-        )
+    new_sub_comment = SubCommentModel(
+    user_id=current_user.id,
+    text=comment.text,
+    comment_id=parent_comment.id,
+)
 
-        db.add(new_sub_comment)
-        await db.commit()
-        await db.refresh(new_sub_comment)
-        if parent_comment.user_id != current_user.id:
-            await notifications.send_personal_message({"message": f"Response to your comment: {new_sub_comment.text}"},
-                                                   parent_comment.user_id )
-        return ResponseSubCommentSchema(
-            parent_comment=parent_comment, comments=new_sub_comment.text
-        )
-    except Exception:
-        raise HTTPException(status_code=404, detail="something went wrong")
+    db.add(new_sub_comment)
+    await db.commit()
+    await db.refresh(new_sub_comment)
+    if parent_comment.user_id != current_user.id:
+        await notifications.send_personal_message({"message": f"Response to your comment: {new_sub_comment.text}"},
+                                               parent_comment.user_id )
+    return ResponseSubCommentSchema(
+        parent_comment=parent_comment, comments=new_sub_comment.text
+    )
 
 
 @router.get(
@@ -344,48 +339,45 @@ async def get_sub_comment(
     pagination: Pagination = Depends(),
     db: AsyncSession = Depends(get_db),
 ):
-    try:
-        stmt_sub = (
-            select(SubCommentModel)
-            .filter(SubCommentModel.comment_id == comment_in_db.id)
-            .options(joinedload(SubCommentModel.user))
-        )
-        await db.execute(stmt_sub)
-        total_items = await pagination.get_total_items(db, stmt_sub)
-        total_pages = (
-            (total_items + pagination.limit - 1) // pagination.limit
-            if total_items > 0
-            else 0
-        )
+    stmt_sub = (
+        select(SubCommentModel)
+        .filter(SubCommentModel.comment_id == comment_in_db.id)
+        .options(joinedload(SubCommentModel.user))
+    )
+    await db.execute(stmt_sub)
+    total_items = await pagination.get_total_items(db, stmt_sub)
+    total_pages = (
+        (total_items + pagination.limit - 1) // pagination.limit
+        if total_items > 0
+        else 0
+    )
 
-        comments = await pagination.get_paginated_items(db, stmt_sub)
-        comments_list = [SubCommetBaseSchema.model_validate(com) for com in comments]
-        return GetSubCommentsResponseSchema(
-            parent_comment=comment_in_db,
-            comments=comments_list,
-            prev_page=(
-                build_page_url(
-                    f"/movie_comments/{comment_in_db.id}/",
-                    pagination.page - 1,
-                    pagination.limit,
-                )
-                if pagination.page > 1
-                else None
-            ),
-            next_page=(
-                build_page_url(
-                    f"/movie_comments/{comment_in_db.id}/",
-                    pagination.page + 1,
-                    pagination.limit,
-                )
-                if pagination.page < total_pages
-                else None
-            ),
-            total_pages=total_pages,
-            total_items=total_items,
-        )
-    except Exception as e:
-        raise HTTPException(status_code=404, detail=f"something went wrong {e}")
+    comments = await pagination.get_paginated_items(db, stmt_sub)
+    comments_list = [SubCommetBaseSchema.model_validate(com) for com in comments]
+    return GetSubCommentsResponseSchema(
+        parent_comment=comment_in_db,
+        comments=comments_list,
+        prev_page=(
+            build_page_url(
+                f"/movie_comments/{comment_in_db.id}/",
+                pagination.page - 1,
+                pagination.limit,
+            )
+            if pagination.page > 1
+            else None
+        ),
+        next_page=(
+            build_page_url(
+                f"/movie_comments/{comment_in_db.id}/",
+                pagination.page + 1,
+                pagination.limit,
+            )
+            if pagination.page < total_pages
+            else None
+        ),
+        total_pages=total_pages,
+        total_items=total_items,
+    )
 
 
 @router.post(

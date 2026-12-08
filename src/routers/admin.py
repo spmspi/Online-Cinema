@@ -85,43 +85,39 @@ async def create_movie(
             ),
         )
 
-    try:
-        certification = await get_or_create(
-            db, CertificationModel, movie_data.certification
-        )
+    certification = await get_or_create(
+        db, CertificationModel, movie_data.certification
+    )
 
-        genres = [
-            await get_or_create(db, GenreModel, name) for name in movie_data.genres
-        ]
-        stars = [await get_or_create(db, StarModel, name) for name in movie_data.stars]
-        directors = [
-            await get_or_create(db, DirectorModel, name)
-            for name in movie_data.directors
-        ]
+    genres = [
+        await get_or_create(db, GenreModel, name) for name in movie_data.genres
+    ]
+    stars = [await get_or_create(db, StarModel, name) for name in movie_data.stars]
+    directors = [
+        await get_or_create(db, DirectorModel, name)
+        for name in movie_data.directors
+    ]
 
-        movie = MovieModel(
-            name=movie_data.name,
-            year=movie_data.year,
-            time=movie_data.time,
-            imdb=movie_data.imdb,
-            votes=movie_data.votes,
-            meta_score=movie_data.meta_score,
-            gross=movie_data.gross,
-            description=movie_data.description,
-            price=movie_data.price,
-            certification=certification,
-            genres=genres,
-            stars=stars,
-            directors=directors,
-        )
-        db.add(movie)
-        await db.commit()
-        await db.refresh(movie, ["genres", "stars", "directors"])
-        return MovieDetailResponseSchema.model_validate(movie)
+    movie = MovieModel(
+        name=movie_data.name,
+        year=movie_data.year,
+        time=movie_data.time,
+        imdb=movie_data.imdb,
+        votes=movie_data.votes,
+        meta_score=movie_data.meta_score,
+        gross=movie_data.gross,
+        description=movie_data.description,
+        price=movie_data.price,
+        certification=certification,
+        genres=genres,
+        stars=stars,
+        directors=directors,
+    )
+    db.add(movie)
+    await db.commit()
+    await db.refresh(movie, ["genres", "stars", "directors"])
+    return MovieDetailResponseSchema.model_validate(movie)
 
-    except Exception as e:
-        await db.rollback()
-        raise HTTPException(status_code=400, detail=f"{e}")
 
 @router.delete(
     "/movies/{movie_id}/",
@@ -637,3 +633,6 @@ async def remove_star(
     await db.delete(star)
     await db.commit()
     return {"message": "Star successfully removed"}
+
+
+

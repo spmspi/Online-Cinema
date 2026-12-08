@@ -123,13 +123,12 @@ async def register_user(
 
         await db.commit()
         await db.refresh(new_user)
-    except SQLAlchemyError as e:
-        print(e)
+    except SQLAlchemyError:
         await db.rollback()
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="An error occurred during user creation.",
-        ) from e
+        )
     else:
         activation_link = "http://127.0.0.1/accounts/activate/"
 
@@ -633,46 +632,38 @@ async def refresh_access_token(
     },
 )
 async def refresh_link_activation(
-    current_user: UserModel = Depends(get_current_user),
+    data: PasswordResetRequestSchema,
     db: AsyncSession = Depends(get_db),
     email_sender: EmailSenderInterface = Depends(get_accounts_email_notificator),
 ):
-    if current_user.is_active:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Account is already activated.",
-        )
+    stmt = select(UserModel).where(UserModel.email == data.email)
+    result = await db.execute(stmt)
+    current_user = result.scalars().first()
+    if not current_user or current_user.is_active:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="The user is already active or was not found")
+    else:
+        try:
+            stmt = select(ActivationTokenModel).where(
+                ActivationTokenModel.user_id == current_user.id
+            )
+            result = await db.execute(stmt)
+            token = result.scalars().first()
 
-    try:
-        stmt = select(ActivationTokenModel).where(
-            ActivationTokenModel.user_id == current_user.id
-        )
-        result = await db.execute(stmt)
-        token = result.scalars().first()
-
-        if token and token.expires_at > datetime.now(timezone.utc):
-            raise HTTPException(status_code=400, detail="Activation link is still valid.")
-
-        if token:
-            await db.execute(
-                delete(ActivationTokenModel).where(
-                    ActivationTokenModel.user_id == current_user.id
-                )
+            if token and token.expires_at > datetime.now(timezone.utc):
+                raise HTTPException(status_code=400, detail="Activation link is still valid.")
+            new_token = ActivationTokenModel(
+                user_id=current_user.id,)
+            db.add(new_token)
+            await db.commit()
+            await db.refresh(new_token)
+        except SQLAlchemyError as e:
+            await db.rollback()
+            raise HTTPException(
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                detail="An error occurred while refreshing activation token.",
             )
 
-        new_token = ActivationTokenModel(
-            user_id=current_user.id,)
-        db.add(new_token)
-        await db.commit()
-        await db.refresh(new_token)
-    except SQLAlchemyError as e:
-        await db.rollback()
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="An error occurred while refreshing activation token.",
-        ) from e
+        activation_link = "http://127.0.0.1/accounts/activate/"
+        await email_sender.send_activation_email(current_user.email, activation_link)
 
-    activation_link = "http://127.0.0.1/accounts/activate/"
-    await email_sender.send_activation_email(current_user.email, activation_link)
-
-    return {"detail": "Activation link has been sent."}
+        return {"detail": "Activation link has been sent."}

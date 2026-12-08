@@ -12,6 +12,8 @@ class MovieSortEnum(StrEnum):
     YEAR_DESC = "year_desc"
     META_SCORE_ASC = "meta_score_asc"
     META_SCORE_DESC = "meta_score_desc"
+    POPULARITY_ASC = "popularity_asc"
+    POPULARITY_DESC = "popularity_desc"
 
 
 class MovieSortParams:
@@ -36,6 +38,10 @@ class MovieSortParams:
             stmt = stmt.order_by(MovieModel.meta_score.asc())
         elif self.sort_by == MovieSortEnum.META_SCORE_DESC:
             stmt = stmt.order_by(MovieModel.meta_score.desc())
+        elif self.sort_by == MovieSortEnum.POPULARITY_ASC:
+            stmt = stmt.order_by(MovieModel.votes.asc())
+        elif self.sort_by == MovieSortEnum.POPULARITY_DESC:
+            stmt = stmt.order_by(MovieModel.votes.desc())
         else:
             stmt = stmt.order_by(*MovieModel.default_order_by())
         return stmt
