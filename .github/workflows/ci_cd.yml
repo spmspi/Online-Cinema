@@ -81,6 +81,9 @@ jobs:
           key: ${{ secrets.DEPLOY_SSH_KEY }}
           script: |
             cd ~/src/Online-Cinema
-            git pull origin main
+            git pull --ff-only origin main
+            export IMAGE_TAG=${{ github.sha }}
             docker compose -f docker-compose-prod.yml pull
             docker compose -f docker-compose-prod.yml up -d --build --remove-orphans
+            docker image prune -f
+            docker compose -f docker-compose-prod.yml ps
