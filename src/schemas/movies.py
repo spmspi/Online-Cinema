@@ -137,3 +137,27 @@ class MovieListSchema(BaseModel):
     price: float
 
     model_config = ConfigDict(from_attributes=True)
+
+
+class StarUpdateRequestSchema(BaseModel):
+    new_name: str
+
+    model_config = ConfigDict(from_attributes=True)
+
+class StarUpdateResponseSchema(BaseModel):
+    id: int
+    name: str
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class GenreUpdateRequestSchema(BaseModel):
+    new_name: str
+
+    model_config = ConfigDict(from_attributes=True)
+
+class GenreUpdateResponseSchema(BaseModel):
+    id: int
+    name: str
+
+    model_config = ConfigDict(from_attributes=True)

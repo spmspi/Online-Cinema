@@ -231,7 +231,19 @@ async def add_movie_rating(
     result = await db.execute(stmt)
     rating = result.scalar_one_or_none()
     if rating:
-        raise HTTPException(status_code=400, detail="Rating already exists.")
+        rating.score = data.score
+        await db.commit()
+        await db.refresh(rating)
+
+        avg_score_stmt = select(func.avg(MovieRatingModel.score)).where(
+            MovieRatingModel.movie_id == movie.id
+        )
+        avg_score_result = await db.execute(avg_score_stmt)
+        avg_score = avg_score_result.scalar_one_or_none()
+        movie.meta_score = round(float(avg_score), 2)
+        await db.commit()
+        return MovieRatingResponseSchema(movie_id=movie.id, meta_score=movie.meta_score)
+
     else:
         rating = MovieRatingModel(
             movie_id=movie.id,
@@ -460,6 +472,10 @@ async def remove_favorite_movie(
     )
     result = await db.execute(stmt)
     user = result.scalar_one_or_none()
+    if not user or not current_user:
+        raise HTTPException(
+            status_code=401, detail="Unauthorized - Missing or invalid credentials"
+        )
     if movie not in user.favorites:
         raise HTTPException(status_code=400, detail="Movie not found.")
     current_user.favorites.remove(movie)

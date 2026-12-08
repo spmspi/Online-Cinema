@@ -679,13 +679,19 @@ async def test_post_score_movie(client, db_session, seed_database):
         "Score should updated using big positive score."
     )
 
-    new_score_again = {"score": 6.0}
+    new_score_again = {"score": 1.0}
     response = await client.post(
         f"/movies/{movie.id}/rating/", json=new_score_again, headers=headers
     )
-    assert response.status_code == 400, (
-        f"Expected status code 400, but got {response.status_code}"
+    assert response.status_code == 200, (
+        f"Expected status code 200, but got {response.status_code}"
     )
+    await db_session.refresh(movie)
+    small_rating = movie.meta_score
+
+    assert new_score > small_rating , ("A subsequent request with a lower rating returns a "
+                                       "rating that is greater than or equal to the previous value.")
+
 
 
 @pytest.mark.asyncio
@@ -1116,6 +1122,14 @@ async def test_get_movie_genres_empty(client, db_session):
     )
     assert response.json() == {}, f"An empty dict was expected, but received: {response.json()}"
 
+@pytest.mark.asyncio
+async def test_get_movie_stars_empty(client, db_session):
+    response = await client.get("/movies/stars/")
+    assert response.status_code == 200, (
+        f"Expected status code 200, but got {response.status_code}"
+    )
+    assert response.json() == {}, f"An empty dict was expected, but received: {response.json()}"
+
 
 @pytest.mark.asyncio
 async def test_get_movie_genres_with_movies(client, db_session):
@@ -1170,7 +1184,7 @@ async def test_get_movie_genres_with_movies(client, db_session):
 
 
 @pytest.mark.asyncio
-async def test_get_movie_stars_with_movies(client, db_session,):
+async def test_get_movie_stars_with_movies(client, db_session):
     star_a = StarModel(name="Actor A")
     star_b = StarModel(name="Actor B")
     star_c = StarModel(name="Actor C")

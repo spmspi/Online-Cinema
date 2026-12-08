@@ -28,10 +28,14 @@ from src.schemas.accounts import (
 from src.schemas.admin import AdminOrderDetailSchema
 from src.schemas.cart import CartListResponseSchema
 from src.schemas.movies import (
+    GenreUpdateRequestSchema,
+    GenreUpdateResponseSchema,
     MovieCreateRequestSchema,
     MovieDetailResponseSchema,
     MovieListSchema,
     MovieUpdateSchema,
+    StarUpdateRequestSchema,
+    StarUpdateResponseSchema,
 )
 from src.schemas.order import OrderSchema
 from src.schemas.payments import PaymentListsSchema, PaymentsSchema
@@ -85,43 +89,39 @@ async def create_movie(
             ),
         )
 
-    try:
-        certification = await get_or_create(
-            db, CertificationModel, movie_data.certification
-        )
+    certification = await get_or_create(
+        db, CertificationModel, movie_data.certification
+    )
 
-        genres = [
-            await get_or_create(db, GenreModel, name) for name in movie_data.genres
-        ]
-        stars = [await get_or_create(db, StarModel, name) for name in movie_data.stars]
-        directors = [
-            await get_or_create(db, DirectorModel, name)
-            for name in movie_data.directors
-        ]
+    genres = [
+        await get_or_create(db, GenreModel, name) for name in movie_data.genres
+    ]
+    stars = [await get_or_create(db, StarModel, name) for name in movie_data.stars]
+    directors = [
+        await get_or_create(db, DirectorModel, name)
+        for name in movie_data.directors
+    ]
 
-        movie = MovieModel(
-            name=movie_data.name,
-            year=movie_data.year,
-            time=movie_data.time,
-            imdb=movie_data.imdb,
-            votes=movie_data.votes,
-            meta_score=movie_data.meta_score,
-            gross=movie_data.gross,
-            description=movie_data.description,
-            price=movie_data.price,
-            certification=certification,
-            genres=genres,
-            stars=stars,
-            directors=directors,
-        )
-        db.add(movie)
-        await db.commit()
-        await db.refresh(movie, ["genres", "stars", "directors"])
-        return MovieDetailResponseSchema.model_validate(movie)
+    movie = MovieModel(
+        name=movie_data.name,
+        year=movie_data.year,
+        time=movie_data.time,
+        imdb=movie_data.imdb,
+        votes=movie_data.votes,
+        meta_score=movie_data.meta_score,
+        gross=movie_data.gross,
+        description=movie_data.description,
+        price=movie_data.price,
+        certification=certification,
+        genres=genres,
+        stars=stars,
+        directors=directors,
+    )
+    db.add(movie)
+    await db.commit()
+    await db.refresh(movie, ["genres", "stars", "directors"])
+    return MovieDetailResponseSchema.model_validate(movie)
 
-    except Exception as e:
-        await db.rollback()
-        raise HTTPException(status_code=400, detail=f"{e}")
 
 @router.delete(
     "/movies/{movie_id}/",
@@ -637,3 +637,181 @@ async def remove_star(
     await db.delete(star)
     await db.commit()
     return {"message": "Star successfully removed"}
+
+
+@router.patch(
+    "/stars/",
+    status_code=status.HTTP_200_OK,
+    response_model=StarUpdateResponseSchema,
+)
+async def update_star(
+    payload: StarUpdateRequestSchema,
+    star_name: str | None = None,
+    star_id: int | None = None,
+    db: AsyncSession = Depends(get_db),
+):
+    new_name = payload.new_name.strip().title()
+    if not new_name:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="The field cannot be empty",
+        )
+    if star_id is not None:
+        stmt = select(StarModel).where(StarModel.id == star_id)
+    elif star_name:
+        stmt = select(StarModel).where(StarModel.name.ilike(f"%{star_name.strip()}%"))
+    else:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Provide either star_id or star_name.",
+        )
+
+    res = await db.execute(stmt)
+    stars = res.scalars().all()
+    if not stars or len(stars) > 1:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=(
+                "No actors found, or multiple actors found; please use the ID-based "
+                "search or check the values you entered."
+            ),
+        )
+    star = stars[0]
+
+    stmt_dup = select(StarModel).where(StarModel.name.ilike(f"{new_name}"), StarModel.id != star.id)
+    res = await db.execute(stmt_dup)
+    result_dup = await db.execute(stmt_dup)
+    duplicate = result_dup.scalars().all()
+    if len(duplicate) >= 1:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Such an actor already exists."
+        )
+
+    star.name = new_name
+    await db.commit()
+    await db.refresh(star)
+    return StarUpdateResponseSchema.model_validate(star)
+
+
+@router.patch(
+    "/genres/",
+    status_code=status.HTTP_200_OK,
+    response_model=GenreUpdateResponseSchema,
+)
+async def update_genres(
+    payload: GenreUpdateRequestSchema,
+    genre_name: str | None = None,
+    genre_id: int | None = None,
+    db: AsyncSession = Depends(get_db),
+):
+    new_name = payload.new_name.strip().capitalize()
+    if not new_name:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="The field cannot be empty",
+        )
+    if genre_id is not None:
+        stmt = select(GenreModel).where(GenreModel.id == genre_id)
+    elif genre_name:
+        stmt = select(GenreModel).where(GenreModel.name.ilike(f"%{genre_name.strip()}%"))
+    else:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Provide either genre_id or genre_name.",
+        )
+
+    res = await db.execute(stmt)
+    genres = res.scalars().all()
+    if not genres or len(genres) > 1:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=(
+                "No genres found, or multiple genres found; please use the ID-based "
+                "search or check the values you entered."
+            ),
+        )
+    genre = genres[0]
+
+    stmt_dup = select(GenreModel).where(GenreModel.name.ilike(f"{new_name}"), GenreModel.id != genre.id)
+    result_dup = await db.execute(stmt_dup)
+    duplicate = result_dup.scalars().all()
+    if len(duplicate) >= 1:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Such an genre already exists."
+        )
+
+    genre.name = new_name
+    await db.commit()
+    await db.refresh(genre)
+    return GenreUpdateResponseSchema.model_validate(genre)
+
+
+@router.put(
+    "/genres/{genre_id}/",
+    status_code=status.HTTP_200_OK, )
+async def update_all_field_genre(
+    payload: GenreUpdateRequestSchema,
+    genre_id: int,
+    db: AsyncSession = Depends(get_db),
+):
+    new_name = payload.new_name.strip().capitalize()
+    if not new_name:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="The field cannot be empty",
+        )
+    stmt = select(GenreModel).where(GenreModel.id == genre_id)
+    res = await db.execute(stmt)
+    genre = res.scalar_one_or_none()
+
+    stmt_dup = select(GenreModel).where(GenreModel.name.ilike(f"{new_name}"), GenreModel.id != genre.id)
+    result_dup = await db.execute(stmt_dup)
+    duplicate = result_dup.scalars().all()
+    if len(duplicate) >= 1:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Such an genre already exists."
+        )
+
+    genre.name = new_name
+    await db.commit()
+    await db.refresh(genre)
+    return GenreUpdateResponseSchema.model_validate(genre)
+
+
+@router.put(
+    "/stars/{star_id}/",
+    status_code=status.HTTP_200_OK,
+    response_model=StarUpdateResponseSchema,
+
+)
+async def update_all_field_star(
+        payload: StarUpdateRequestSchema,
+        star_id: int,
+        db: AsyncSession = Depends(get_db),
+):
+    new_name = payload.new_name.strip().title()
+    if not new_name:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="The field cannot be empty",
+        )
+    stmt = select(StarModel).where(StarModel.id == star_id)
+    res = await db.execute(stmt)
+    star = res.scalar_one_or_none()
+
+    stmt_dup = select(StarModel).where(StarModel.name.ilike(f"{new_name}"), StarModel.id != star.id)
+    result_dup = await db.execute(stmt_dup)
+    duplicate = result_dup.scalars().all()
+    if len(duplicate) >= 1:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Such an star already exists."
+        )
+
+    star.name = new_name
+    await db.commit()
+    await db.refresh(star)
+    return StarUpdateResponseSchema.model_validate(star)
