@@ -1,4 +1,5 @@
 import pytest
+from aiohttp import payload
 from fastapi import HTTPException
 from sqlalchemy import select
 from sqlalchemy.orm import selectinload
@@ -844,33 +845,208 @@ async def test_delete_movie_stars_with_movies(client, db_session):
         f"expected a dictionary with 3 elements, but received {response.json()}"
     )
 
-    response = await client.delete("/movies/stars/?star_id=1", headers=headers)
+    payload = {"star_id": "2"}
+
+    response = await client.delete("/admin/stars/", headers=headers, params=payload)
+    assert response.status_code == 200, (
+        f"Expected status code 200, but got {response.status_code}"
+    )
+
+    response = await client.get("/movies/stars/")
+    assert response.status_code == 200, (
+        f"Expected status code 200, but got {response.status_code}"
+    )
+    assert response.json() == {
+        "Actor A": 2,
+        "Actor C": 0,
+    }, (
+        f"expected a dictionary with 2 elements, but received {response.json()}"
+    )
+
+    response = await client.delete("/admin/stars/", headers=headers, params=payload)
+    assert response.status_code == 404, (
+        f"Expected status code 404, but got {response.status_code}"
+    )
+
+    response_data = response.json()
+
+    expected_detail = "Star not found"
+    assert response_data["detail"] == expected_detail, (
+        f"Expected detail message: {expected_detail}, but got: {response_data['detail']}"
+    )
+
+    response = await client.get("/movies/stars/")
+    assert response.status_code == 200, (
+        f"Expected status code 200, but got {response.status_code}"
+    )
+    assert response.json() == {
+        "Actor A": 2,
+        "Actor C": 0,
+    }, (
+        f"expected a dictionary with 2 elements, but received {response.json()}"
+    )
+
+
+@pytest.mark.asyncio
+async def test_update_star(client, db_session):
+    auth = AuthTestHelper(client, db_session)
+    headers = await auth.get_auth_headers(group_name=UserGroupEnum.ADMIN)
+
+    star_a = StarModel(name="Actor A")
+    star_b = StarModel(name="Actor B")
+    star_c = StarModel(name="Actor C")
+
+    db_session.add_all([star_a, star_b, star_c])
+    await db_session.commit()
+
+    response = await client.get("/movies/stars/")
+    assert response.status_code == 200, (
+        f"Expected status code 200, but got {response.status_code}"
+    )
+    assert response.json() == {
+        "Actor A": 0,
+        "Actor B": 0,
+        "Actor C": 0,
+    }, (
+        f"expected a dictionary with 3 elements, but received {response.json()}"
+    )
+
+    payload_param= {"star_id": "1"}
+    payload = {"new_name": "new name"}
+
+    response = await client.patch("/admin/stars/", headers=headers, params=payload_param, json=payload)
+    assert response.status_code == 200, (
+        f"Expected status code 200, but got {response.status_code}"
+    )
+
+    response = await client.get("/movies/stars/")
     assert response.status_code == 200, (
         f"Expected status code 200, but got {response.status_code}"
     )
 
     assert response.json() == {
-        "Actor A": 1,
-        "Actor B": 1,
+        "New Name": 0,
+        "Actor B": 0,
         "Actor C": 0,
-    }, "more or fewer objects were returned after deletion star"
+    }
 
-    response = await client.delete("/movies/stars/?star_id=1", headers=headers)
-    assert response.status_code == 400, (
-        f"Expected status code 400, but got {response.status_code}"
+    payload_param = {"star_name": "new"}
+    payload = {"new_name": "Star"}
+
+    response = await client.patch("/admin/stars/", headers=headers, params=payload_param, json=payload)
+    assert response.status_code == 200, (
+        f"Expected status code 200, but got {response.status_code}"
+    )
+    response = await client.get("/movies/stars/")
+    assert response.status_code == 200, (
+        f"Expected status code 200, but got {response.status_code}"
     )
 
     assert response.json() == {
-        "Actor A": 1,
-        "Actor B": 1,
+        "Star": 0,
+        "Actor B": 0,
         "Actor C": 0,
-    }, "the number of actors was not supposed to change"
+    }
 
-    response_data = response.json()
+    star_id = 2
+    payload = {"new_name": "new star"}
 
-    expected_detail = ("A film must have at least one star; if you wish to delete it, "
-    "please first add a valid star for the film.")
-    assert response_data["detail"] == expected_detail, (
-        f"Expected detail message: {expected_detail}, but got: {response_data['detail']}"
+    response = await client.put(f"/admin/stars/{star_id}/", headers=headers, json=payload)
+    assert response.status_code == 200, (
+        f"Expected status code 200, but got {response.status_code}"
     )
+
+    response = await client.get("/movies/stars/")
+    assert response.status_code == 200, (
+        f"Expected status code 200, but got {response.status_code}"
+    )
+
+    assert response.json() == {
+        "Star": 0,
+        "New Star": 0,
+        "Actor C": 0,
+    }
+
+@pytest.mark.asyncio
+async def test_update_genre(client, db_session):
+    auth = AuthTestHelper(client, db_session)
+    headers = await auth.get_auth_headers(group_name=UserGroupEnum.ADMIN)
+
+    genre_a = GenreModel(name="Genre A")
+    genre_b = GenreModel(name="Genre B")
+    genre_c = GenreModel(name="Genre C")
+
+    db_session.add_all([genre_a, genre_b, genre_c])
+    await db_session.commit()
+
+    response = await client.get("/movies/genres/")
+    assert response.status_code == 200, (
+        f"Expected status code 200, but got {response.status_code}"
+    )
+    assert response.json() == {
+        "Genre A": 0,
+        "Genre B": 0,
+        "Genre C": 0,
+    }, (
+        f"expected a dictionary with 3 elements, but received {response.json()}"
+    )
+
+    payload_param_id= {"genre_id": "1"}
+    payload = {"new_name": "new name"}
+
+    response = await client.patch("/admin/genres/", headers=headers, params=payload_param_id, json=payload)
+    assert response.status_code == 200, (
+        f"Expected status code 200, but got {response.status_code}"
+    )
+
+    response = await client.get("/movies/genres/")
+    assert response.status_code == 200, (
+        f"Expected status code 200, but got {response.status_code}"
+    )
+
+    assert response.json() == {
+        "New name": 0,
+        "Genre B": 0,
+        "Genre C": 0,
+    }
+
+    payload_param = {"genre_name": "new"}
+    payload = {"new_name": "new name for genre"}
+
+    response = await client.patch("/admin/genres/", headers=headers, params=payload_param, json=payload)
+    assert response.status_code == 200, (
+        f"Expected status code 200, but got {response.status_code}"
+    )
+    response = await client.get("/movies/genres/")
+    assert response.status_code == 200, (
+        f"Expected status code 200, but got {response.status_code}"
+    )
+
+    assert response.json() == {
+        "New name for genre": 0,
+        "Genre B": 0,
+        "Genre C": 0,
+    }
+
+    genre_id = 2
+    payload = {"new_name": "new genre"}
+
+    response = await client.put(f"/admin/genres/{genre_id}/", headers=headers, json=payload)
+    assert response.status_code == 200, (
+        f"Expected status code 200, but got {response.status_code}"
+    )
+
+    response = await client.get("/movies/genres/")
+    assert response.status_code == 200, (
+        f"Expected status code 200, but got {response.status_code}"
+    )
+
+    assert response.json() == {
+        "New name for genre": 0,
+        "New genre": 0,
+        "Genre C": 0,
+    }
+
+
+
 
