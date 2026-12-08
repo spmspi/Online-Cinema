@@ -28,14 +28,14 @@ from src.schemas.accounts import (
 from src.schemas.admin import AdminOrderDetailSchema
 from src.schemas.cart import CartListResponseSchema
 from src.schemas.movies import (
+    GenreUpdateRequestSchema,
+    GenreUpdateResponseSchema,
     MovieCreateRequestSchema,
     MovieDetailResponseSchema,
     MovieListSchema,
     MovieUpdateSchema,
     StarUpdateRequestSchema,
     StarUpdateResponseSchema,
-    GenreUpdateRequestSchema,
-    GenreUpdateResponseSchema
 )
 from src.schemas.order import OrderSchema
 from src.schemas.payments import PaymentListsSchema, PaymentsSchema

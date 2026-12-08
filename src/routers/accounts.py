@@ -656,7 +656,7 @@ async def refresh_link_activation(
             db.add(new_token)
             await db.commit()
             await db.refresh(new_token)
-        except SQLAlchemyError as e:
+        except SQLAlchemyError:
             await db.rollback()
             raise HTTPException(
                 status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,

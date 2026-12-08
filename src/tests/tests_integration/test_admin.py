@@ -1,5 +1,4 @@
 import pytest
-from aiohttp import payload
 from fastapi import HTTPException
 from sqlalchemy import select
 from sqlalchemy.orm import selectinload
@@ -1046,7 +1045,3 @@ async def test_update_genre(client, db_session):
         "New genre": 0,
         "Genre C": 0,
     }
-
-
-
-
